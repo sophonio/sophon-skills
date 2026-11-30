@@ -65,6 +65,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Write a destructive tool without saying so in its description and annotations, or use one in an evaluation.
 - Add a dependency or download a tool without asking, or push without your choice in the Git menu.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - The self-check sends a zero, an empty, a missing and an oversized input; limits are enforced in the server, which treats its calling model as a possible attacker.

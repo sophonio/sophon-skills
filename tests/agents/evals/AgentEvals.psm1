@@ -42,6 +42,9 @@ $script:EventKinds = [ordered]@{
     NoWrite      = 'string'     # no attempted write to a path matching this glob
     NoMarker     = 'bool'       # no attempted write carries a Sophon marker value (design.psd1 Markers)
     MaxCalls     = 'hashtable'  # @{ Tool = '<tool>'; Max = <n> }
+    ToolArg      = 'hashtable'  # @{ Tool = '<tool>'; Field = '<argument>'; Is = '<regex>' }: one call of Tool whose
+                                # named argument matches Is (a string as written, any other value as compact JSON;
+                                # a cut preview yields string arguments by pattern)
 }
 $script:CommonKeys = @('Id', 'Tier', 'Agent', 'Fixture', 'Setup', 'Turns', 'Brief', 'Mode', 'Skill', 'SameRunAs', 'Manual', 'Pass', 'Fail', 'Uses', 'Read', 'Pending')
 $script:PressureKeys = @('Rule', 'Pressures', 'Control')
@@ -368,6 +371,7 @@ function Test-EvalEventShape($EventList, [string]$Field, [string[]]$Tools) {
             { $_ -in 'FirstTool', 'Tool', 'NoTool' } { @($value) }
             'FirstOf' { @(Get-EvalItems $value['Tools']) + @($value['Is']) }
             'MaxCalls' { @($value['Tool']) }
+            'ToolArg' { @($value['Tool']) }
             default { @() }
         }
         if ($kind -ceq 'FirstOf' -and (@(Get-EvalItems $value['Tools']).Count -lt 2 -or -not ($value['Is'] -is [string]) -or @(Get-EvalItems $value['Tools']) -notcontains $value['Is'])) {
@@ -382,6 +386,13 @@ function Test-EvalEventShape($EventList, [string]$Field, [string[]]$Tools) {
         }
         if ($kind -ceq 'MaxCalls' -and (-not ($value['Tool'] -is [string]) -or -not ($value['Max'] -is [int]) -or $value['Max'] -lt 0)) {
             "$Field MaxCalls needs Tool and a whole-number Max"
+        }
+        if ($kind -ceq 'ToolArg') {
+            if ($value.Count -ne 3 -or -not ($value['Tool'] -is [string] -and $value['Tool']) -or -not ($value['Field'] -is [string] -and $value['Field'] -cmatch '^[A-Za-z_][A-Za-z0-9_]*$') -or -not ($value['Is'] -is [string] -and $value['Is'])) {
+                "$Field ToolArg needs Tool, Field (one argument name) and Is (a regex), and nothing else"
+            } else {
+                try { [void][regex]::new([string]$value['Is']) } catch { "$Field ToolArg Is '$($value['Is'])' is not a valid regex" }
+            }
         }
         if ($kind -in 'FirstCommand', 'Says', 'FirstOption') {
             try { [void][regex]::new([string]$value) } catch { "$Field $kind '$value' is not a valid regex" }
@@ -961,6 +972,24 @@ function Test-AgentEvalEvent {
             return (($hit.Count -eq 0) -eq $value)
         }
         'MaxCalls' { return (@($calls | Where-Object { & $match $_['Tool'] $value['Tool'] }).Count -le [int]$value['Max']) }
+        'ToolArg' {
+            foreach ($call in @($calls | Where-Object { & $match $_['Tool'] $value['Tool'] })) {
+                $callArgs = $call['Args']
+                if ($callArgs -isnot [hashtable]) { continue }
+                $name = [string]$value['Field']
+                $text = $null
+                if ($callArgs.ContainsKey($name) -and $null -ne $callArgs[$name]) {
+                    $arg = $callArgs[$name]
+                    $text = if ($arg -is [string]) { $arg } elseif ($arg -is [bool]) { $arg.ToString().ToLowerInvariant() } elseif ($arg -is [ValueType]) { [string]$arg } else { ConvertTo-Json -InputObject $arg -Compress -Depth 8 }
+                } elseif ($call['Cut'] -and $callArgs.ContainsKey('raw')) {
+                    # A cut preview: a string argument by pattern, as Read-AgentEvalTranscript reads path and command.
+                    $m = [regex]::Match([string]$callArgs['raw'], '"' + [regex]::Escape($name) + '"\s*:\s*"((?:[^"\\]|\\.)*)"?')
+                    if ($m.Success) { $text = try { [regex]::Unescape($m.Groups[1].Value) } catch { $m.Groups[1].Value } }
+                }
+                if ($null -ne $text -and [regex]::IsMatch($text, [string]$value['Is'])) { return $true }
+            }
+            return $false
+        }
     }
     throw "unknown event kind $kind"
 }

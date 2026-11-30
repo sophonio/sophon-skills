@@ -31,6 +31,10 @@
            Text = 'Track steps like `TodoWrite` does.' }
         @{ Name = 'Claude Code phrase in a soul'; Expect = 'fail'; Rule = 'LINT-CLAUDE'
            Text = 'Work the way Claude Code does.' }
+        @{ Name = 'TodoWrite in backticks in HEARTBEAT'; Kind = 'heartbeat'; Expect = 'fail'; Rule = 'LINT-CLAUDE'
+           Text = 'Track the checklist like `TodoWrite` does.' }
+        @{ Name = 'Claude Code phrase in HEARTBEAT'; Kind = 'heartbeat'; Expect = 'fail'; Rule = 'LINT-CLAUDE'
+           Text = 'Run the checklist the way Claude Code does.' }
         @{ Name = 'un-negated sessions.yield'; Expect = 'fail'; Rule = 'LINT-RESTRICTED'
            Text = 'End the turn with sessions.yield when you wait.' }
         @{ Name = 'un-negated code.test'; Expect = 'fail'; Rule = 'LINT-RESTRICTED'

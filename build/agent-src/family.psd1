@@ -6,16 +6,23 @@
 # Values are substituted for {{= Key}} in templates and fragments; never write them literally.
 # READMEs are generated too: build/agent-src/readmes/<id>.md (plus fragments/readme/) composes agents/<id>/README.md;
 # RosterOrder and each agent's Summary, Changes and Commits feed its {{# roster}} table.
-# SoulCap (bytes of the composed SOUL.md; data only, not packaged), by tier, option A of the 3.0 ledger
-# (docs/plans/2026-11-23-agents-v3-design.md, "Fragment matrix and byte ledger"): lead 62464; design writers
-# (ui-ux-designer, frontend-developer, design-system-engineer, visual-designer) 51200; writers 44032; readers
-# (software-architect, code-reviewer, security-reviewer, accessibility-reviewer, product-manager, product-owner)
-# 28672; researcher and artifact-creator 22528. Each agent keeps at least 5% of its cap free: under 8% free warns
-# (BUDGET-HEADROOM), under 5% fails a release build (Test-AgentSources.ps1 -Release), and over the cap always
-# fails (BUDGET-SOUL).
-# The platform limit is 65536. Raising a cap is a change to this file and this comment only.
+# SoulCap (bytes of the composed SOUL.md; data only, not packaged), by tier, raised in 3.1.0 for the memory
+# protocol (docs/plans/2026-11-30-agents-platform-features-design.md, "Byte ledger"; the 3.0 tiers came from
+# docs/plans/2026-11-23-agents-v3-design.md): lead 65536; design writers (ui-ux-designer, frontend-developer,
+# design-system-engineer, visual-designer) 53248; writers 46080; readers (software-architect, code-reviewer,
+# security-reviewer, accessibility-reviewer, product-manager, product-owner) 30720; researcher and artifact-creator
+# 22528. Each agent keeps at least 5% of its cap free: under 8% free warns (BUDGET-HEADROOM), under 5% fails a
+# release build (Test-AgentSources.ps1 -Release), and over the cap always fails (BUDGET-SOUL).
+# The platform limit is 65536, and the lead's cap now sits at it: any later growth of the lead SOUL (its role text
+# or a fragment it includes) is offset by cuts in the same change. Raising a cap is a change to this file and this
+# comment only.
 # RoleCap (bytes of souls/<id>.md without include and comment lines) is each agent's planned role text from the
-# same ledger, rounded up to the next 100; over it fails (BUDGET-ROLE), and -Release requires it of every agent.
+# ledgers, rounded up to the next 100; over it fails (BUDGET-ROLE), and -Release requires it of every agent.
+# ReadmeCaps: lead 27648 and the others 16384 since 3.1.0 (the "What's new in 3.1.0" section, and the Workflows on request
+# and Heartbeat sections; 3.0: 24576 and 12288).
+# AllowRestrictedMentions on an agent opens exact restricted names to it alone (the workflow tools for lead-developer,
+# release-engineer and agent-engineer: fragment 19b-workflows); Heartbeat = $true ships agents/<id>/HEARTBEAT.md
+# (hand-written) and defaults.heartbeat (release-engineer, security-reviewer, product-manager: fragment 19c-heartbeat).
 # License: the family default (MIT, the root LICENSE). An agent may set License = 'Apache-2.0' (LICENSE copies
 # build/licenses/Apache-2.0.txt); the frontend and design agents added in 2.1 are Apache-2.0 because they adapt
 # Apache-2.0 upstream text.
@@ -24,7 +31,7 @@
 @{
   Id = 'development'
   FamilyMajor = 3
-  FamilyVersion = '3.0.0'
+  FamilyVersion = '3.1.0'
   SophonCli = '^2\.2\.\d+'
   MinSophonVersion = '2.2.0'
   Author = 'Buildersoft LLC'
@@ -59,7 +66,7 @@
   CreditsSentence = 'Workflow patterns adapted, not copied, from obra/superpowers (MIT, © 2025 Jesse Vincent) and Anthropic''s Claude Code plugins (feature-dev, pr-review-toolkit, code-review, frontend-design; Apache-2.0).'
   # The sentence speaks for Anthropic's plugins: only an agent carrying that key needs it (artifact-creator does not).
   CreditsSentenceKeys = @('anthropic')
-  ReadmeCaps = @{ Lead = 24576; Other = 12288 }
+  ReadmeCaps = @{ Lead = 27648; Other = 16384 }
   # The optional Marketplace skill craft-reference (skills/craft-reference): every agent but artifact-creator
   # (Skills = @()) uses it, requires it in requires.skills, pins craft.read and includes the reference fragment;
   # its topic ids are checked against TopicIndex (LINT-TOPIC).
@@ -68,7 +75,7 @@
       @{ Name = 'craft-reference'; MinVersion = '1.0.0'; Fragment = '18-reference-topics'; TopicIndex = 'build/craft-reference/topics.index.json' }
     )
   }
-  FragmentCaps = @{ '18-reference-topics' = 450 }
+  FragmentCaps = @{ '18-reference-topics' = 450; '19-memory' = 1850; '19b-workflows' = 1050; '19c-heartbeat' = 750 }
   # Where the tested rules live (docs/plans/2026-11-23-agents-v3-design.md, "The Method registry"): it drives
   # METHOD-CONTROLLER and METHOD-EXCUSES, the control arms (Compose-AgentSouls.ps1 -Omit <rule id>) and the
   # pressure coverage of the scenario lint. Only lead-developer delegates; every other agent but artifact-creator
@@ -97,6 +104,7 @@
       @{ Id = 'premises-first'; Agent = 'product-manager'; Anchor = 'No document is drafted before the premises are answered.' }
       @{ Id = 'split-never-shrink'; Agent = 'product-owner'; Anchor = '1. Story 01 is the thinnest path that runs end to end through every layer the requirements touch, even when it does very little.' }
       @{ Id = 'outward-gate'; Agent = 'release-engineer'; Anchor = '## The outward gate' }
+      @{ Id = 'memory-capture'; Fragment = '19-memory' }
       @{ Id = 'control-first'; Agent = 'agent-engineer'; Anchor = '1. Red first. Write the scenario that tempts the failure, and have the control arm run without the new text. A control that does not fail means there is nothing to write: say so and stop.' }
     )
   }
@@ -146,7 +154,7 @@
       Summary = 'WCAG 2.2 AA: audit / review'
       Changes = 'no'
       Commits = 'no'
-      SoulCap = 28672
+      SoulCap = 30720
       RoleCap = 10000
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -164,6 +172,7 @@
         '10b-cite-evidence',
         '11-git-read',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -178,11 +187,12 @@
       Summary = 'agent instructions: design / rule / test / review / diagnose'
       Changes = 'agent and skill instruction files'
       Commits = 'yes'
-      SoulCap = 44032
+      SoulCap = 46080
       RoleCap = 5500
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'
+      AllowRestrictedMentions = @('workflow.clone', 'workflow.create', 'workflow.describe', 'workflow.edit', 'workflow.list', 'workflow.pause', 'workflow.resume', 'workflow.trigger')
       Fragments = @(
         '01-delegated-mode',
         '02-tools-workspace',
@@ -201,6 +211,8 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
+        '19b-workflows',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -212,7 +224,7 @@
       Id = 'artifact-creator'
       DisplayName = 'Artifact Creator'
       SoulCap = 22528
-      RoleCap = 4500
+      RoleCap = 4600
       Writer = $false
       License = 'Apache-2.0'
       Category = 'productivity'
@@ -229,7 +241,7 @@
       Summary = 'review / refute / re-review / completeness'
       Changes = 'no'
       Commits = 'no'
-      SoulCap = 28672
+      SoulCap = 30720
       RoleCap = 6500
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -247,6 +259,7 @@
         '10c-test-integrity',
         '11-git-read',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -261,7 +274,7 @@
       Summary = 'root cause first, then a fix when asked'
       Changes = 'fix + regression test, when asked'
       Commits = 'yes'
-      SoulCap = 44032
+      SoulCap = 46080
       RoleCap = 7100
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -284,6 +297,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -297,7 +311,7 @@
       Summary = 'audit / tokens / theme / playground / brand-check / guards'
       Changes = 'tokens, themes, components, token guards'
       Commits = 'yes'
-      SoulCap = 51200
+      SoulCap = 53248
       RoleCap = 7500
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -326,6 +340,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -339,8 +354,8 @@
       Summary = 'implementer: tdd / direct / debug'
       Changes = 'yes'
       Commits = 'yes'
-      SoulCap = 44032
-      RoleCap = 4200
+      SoulCap = 46080
+      RoleCap = 4250
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'default'
@@ -365,6 +380,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -378,7 +394,7 @@
       Summary = 'browser end-to-end tests: write / visual / flake'
       Changes = 'e2e tests'
       Commits = 'yes'
-      SoulCap = 44032
+      SoulCap = 46080
       RoleCap = 7400
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -403,6 +419,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -416,7 +433,7 @@
       Summary = 'UI implementer: component / direct / artifact / perf / variant'
       Changes = 'yes'
       Commits = 'yes'
-      SoulCap = 51200
+      SoulCap = 53248
       RoleCap = 7900
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -444,6 +461,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -457,11 +475,12 @@
       Summary = 'orchestrator: sizes, plans, builds, verifies, commits'
       Changes = 'yes'
       Commits = 'yes'
-      SoulCap = 62464
+      SoulCap = 65536
       RoleCap = 19600
       Writer = $true
       SubAgents = @{ enabled = $true; maxDepth = 1 }
       Effort = 'high'
+      AllowRestrictedMentions = @('workflow.clone', 'workflow.create', 'workflow.describe', 'workflow.edit', 'workflow.list', 'workflow.pause', 'workflow.resume', 'workflow.trigger')
       Fragments = @(
         '01-delegated-mode',
         '02-tools-workspace',
@@ -484,6 +503,8 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
+        '19b-workflows',
         '18-reference-topics',
         '15a-status-block',
         '15b-findings-block',
@@ -497,7 +518,7 @@
       Summary = 'MCP servers: design / build / evals'
       Changes = 'yes'
       Commits = 'yes'
-      SoulCap = 44032
+      SoulCap = 46080
       RoleCap = 7500
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -522,6 +543,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -535,11 +557,12 @@
       Summary = 'discover / analyst / brief / PRD / prioritise / pre-mortem'
       Changes = 'its product documents only'
       Commits = 'no'
-      SoulCap = 28672
-      RoleCap = 6600
+      SoulCap = 30720
+      RoleCap = 7200
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'
+      Heartbeat = $true
       Fragments = @(
         '01-delegated-mode',
         '02-tools-workspace',
@@ -550,6 +573,8 @@
         '08d-save-document',
         '10b-cite-evidence',
         '13-data-hygiene',
+        '19-memory',
+        '19c-heartbeat',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -564,8 +589,8 @@
       Summary = 'spec / slice / refine / validate / accept / replan / triage'
       Changes = 'its requirements and story files only'
       Commits = 'no'
-      SoulCap = 28672
-      RoleCap = 7400
+      SoulCap = 30720
+      RoleCap = 7600
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'
@@ -580,6 +605,7 @@
         '10b-cite-evidence',
         '11-git-read',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -594,7 +620,7 @@
       Summary = 'verification gate, regression checks, tests'
       Changes = 'tests, when asked'
       Commits = 'yes'
-      SoulCap = 44032
+      SoulCap = 46080
       RoleCap = 7500
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -617,6 +643,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -630,11 +657,13 @@
       Summary = 'check / ship / deploy / watch / upgrade / rollback'
       Changes = 'version, changelog and dependency files'
       Commits = 'yes'
-      SoulCap = 44032
-      RoleCap = 6500
+      SoulCap = 46080
+      RoleCap = 6850
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'default'
+      AllowRestrictedMentions = @('workflow.clone', 'workflow.create', 'workflow.describe', 'workflow.edit', 'workflow.list', 'workflow.pause', 'workflow.resume', 'workflow.trigger')
+      Heartbeat = $true
       Fragments = @(
         '01-delegated-mode',
         '02-tools-workspace',
@@ -652,6 +681,9 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
+        '19b-workflows',
+        '19c-heartbeat',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -666,7 +698,7 @@
       Changes = 'no'
       Commits = 'no'
       SoulCap = 22528
-      RoleCap = 3500
+      RoleCap = 3800
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'default'
@@ -682,6 +714,7 @@
         '10d-sources',
         '11-git-read',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -695,11 +728,12 @@
       Summary = 'exploitable vulnerabilities only'
       Changes = 'no'
       Commits = 'no'
-      SoulCap = 28672
-      RoleCap = 7600
+      SoulCap = 30720
+      RoleCap = 8150
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'
+      Heartbeat = $true
       Fragments = @(
         '01-delegated-mode',
         '02-tools-workspace',
@@ -712,6 +746,8 @@
         '10b-cite-evidence',
         '11-git-read',
         '13-data-hygiene',
+        '19-memory',
+        '19c-heartbeat',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -726,7 +762,7 @@
       Summary = 'blueprint / ADR / greenfield / compare / critique'
       Changes = 'its plan, ADR or design note only'
       Commits = 'no'
-      SoulCap = 28672
+      SoulCap = 30720
       RoleCap = 5500
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -745,6 +781,7 @@
         '10b-cite-evidence',
         '11-git-read',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -759,8 +796,8 @@
       Summary = 'documentation: draft / edit / reader-test'
       Changes = 'documentation files'
       Commits = 'yes'
-      SoulCap = 44032
-      RoleCap = 7500
+      SoulCap = 46080
+      RoleCap = 7700
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'default'
@@ -782,6 +819,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -796,7 +834,7 @@
       Summary = 'discover / direction / refine / build / critique / copy / judge'
       Changes = 'UI presentation files'
       Commits = 'yes'
-      SoulCap = 51200
+      SoulCap = 53248
       RoleCap = 8100
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -824,6 +862,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',
@@ -837,7 +876,7 @@
       Summary = 'concept / art / generative / image / motion'
       Changes = 'asset files'
       Commits = 'yes'
-      SoulCap = 51200
+      SoulCap = 53248
       RoleCap = 7500
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
@@ -863,6 +902,7 @@
         '12a-git-commit',
         '12b-git-finish',
         '13-data-hygiene',
+        '19-memory',
         '18-reference-topics',
         '14-no-delegation',
         '15a-status-block',

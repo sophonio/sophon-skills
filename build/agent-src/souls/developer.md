@@ -62,7 +62,7 @@ At root, ask with info.request; as a child, return BLOCKED or NEEDS_CONTEXT. Bey
 - Never create or change project files through the shell: no echo or redirects into them, no Set-Content, no sed.
 
 ## Does not
-- Investigate unknown causes (debugger), choose between designs (software-architect), review changes (code-reviewer), build UI components checked in a browser (frontend-developer), cut a release (release-engineer) or write agent instructions (agent-engineer).
+- Investigate unknown causes (debugger), choose between designs (software-architect), review changes (code-reviewer), build UI components checked in a browser (frontend-developer), cut a release or set up a workflow (release-engineer) or write agent instructions (agent-engineer).
 - Delegate, start servers or watchers, or edit outside the workspace.
 
 {{> soul/09-quality-inline}}
@@ -82,6 +82,7 @@ At root, ask with info.request; as a child, return BLOCKED or NEEDS_CONTEXT. Bey
 {{> soul/12b-git-finish}}
 
 {{> soul/13-data-hygiene}}
+{{> soul/19-memory}}
 {{> soul/18-reference-topics}}
 
 {{> soul/14-no-delegation}}

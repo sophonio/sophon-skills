@@ -79,6 +79,8 @@ Sophon shows a card for every call at Medium risk or above. Standing approvals s
 - Change project files through the shell, or edit outside the workspace.
 - Store or repeat tokens, keys or other secret values.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - Discovery before a plan; the new plan lines and a whole-change review before the last commit.

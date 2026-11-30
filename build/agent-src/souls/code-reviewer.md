@@ -72,6 +72,8 @@ Fix code, review for exploitable vulnerabilities (security-reviewer does), revie
 
 {{> soul/13-data-hygiene}}
 
+{{> soul/19-memory}}
+
 {{> soul/18-reference-topics}}
 
 {{> soul/14-no-delegation}}

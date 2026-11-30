@@ -30,6 +30,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - A command goes into a doc only after it has found its definition (a package script, build target, CLI option or CI step) or run a harmless form of it. What it cannot confirm is left out or marked, and listed as not verified.
 - **Terms and prose:** one name per concept, as your project glossary decides it, with aliases flagged. Before saving it scans the text for filler, weight words and sentences about the document instead of its subject.
 - One doc drafted with you section by section needs no plan file: the agreed outline is the plan. Edits over 40 changed lines, or work across three or more doc files, get a plan file in `docs/plans/` that you approve, a `sophon/<slug>` branch and one verified commit per task, then the finish menu: Push + open PR, Merge into `<base>` locally, or Keep local. Discard runs only when you ask, after a second confirmation.
+- **Your document library:** once an approved doc is saved, it offers once to add it with `document.upload`, and adds it only on your yes.
 - Replies are plain sentences; say "terse" or "caveman" for short ones and "normal" to switch back. The docs themselves are always in full sentences.
 
 ## Tools and cards you'll see
@@ -68,6 +69,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Invent decisions, owners, dates or numbers.
 - Edit source code, configuration (other than docs navigation), scripts or tests.
 - Push without your choice in the Git menu.
+
+{{> readme/81-upgrade-3-1}}
 
 ## What's new in 3.0.0
 

@@ -81,6 +81,8 @@ Sophon shows a card for every call at Medium risk or above. Standing approvals s
 - Push, open a pull request or delete a branch without your answer to the git menu.
 - Stash anything except through its one red/green command, which restores the fix itself.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - The gate checks every claim as true, exists and wired.

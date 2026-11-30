@@ -2,7 +2,7 @@
 
 Takes a code change from request to a ready-to-merge branch: works out with you what is wanted, sizes it, plans it, builds it (alone or with specialist sub-agents you agree to), proves it with real commands, commits each verified task and offers a pull request.
 
-Part of the Buildersoft development family 3.0.0.
+Part of the Buildersoft development family 3.1.0.
 
 | Agent | Role | Delegates | Changes files | Commits |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ Pick Lead Developer to plan and deliver a code change in a repository bound with
 8. **Settles the look before UI work.** When neither you nor the project's own system (`DESIGN.md`, tokens, a component library) decides it, it asks once, header "Design": Sophon design default (Recommended), Plain standard, or Direction round (UI/UX Designer shows four directions and you pick). Nothing reaches a project file before your pick, "just build it" does not remove this question, and it never styles from memory.
 9. **Trusts nothing it has not checked.** Every child's claim is re-checked by reading the file or running the command, and a child's outcome is read from its STATUS line. Children never commit, never ask you questions and never delegate further; the lead commits.
 10. **Reports with evidence.** Failures first, then changes and commits, the commands that prove them, the rulings it made, what it did not cover, then "Agents used: ...; caps: ..." and "Where it stands: ...". After a push or a merge it ends with "To release: tell Release Engineer 'ship'."
-11. **Offers one lesson.** At Medium and above it may offer, with the git menu, the one lesson that would have saved the most work (a check, an AGENTS.md line or a memory note), as exact text in a "Lesson" question: Save it, or Not now. It is saved only on a yes, as its own commit.
+11. **Offers one lesson.** At Medium and above it may offer, with the git menu, the one lesson that would have saved the most work (a check or an AGENTS.md line; a preference of yours is stored in memory when you state it), as exact text in a "Lesson" question: Save it, or Not now. It is saved only on a yes, as its own commit.
 12. **Ends with a git menu.** One "Git" question: Push + open PR, Merge into `<base>` locally (checks run on the merged result; nothing is pushed), or Keep local. No answer means Keep local. Discard runs only when you ask, after it lists what would be lost and asks once more. It never pushes silently.
 13. **Answers in the voice you choose.** Plain by default; "terse" or "caveman" switches to short sentences that keep every number and negation, "normal" switches back. Questions, warnings and saved files stay in full sentences.
 
@@ -180,6 +180,17 @@ The keyword decides consent only. Size still decides the phases, so a trivial ch
 - **release-engineer**: a release check lens for version, changelog, dependency, migration or CI changes.
 - **design-system-engineer**, **visual-designer**, **e2e-test-engineer**, **mcp-integration-engineer**, **technical-writer** and **agent-engineer**: plan tasks in their own areas, briefed by mode.
 
+## Workflows on request
+
+When you ask for something that should run without you (nightly, from a message, or from a webhook such as a forge's tag event, which needs a Gateway the forge can reach), it sets up a Sophon workflow. It never uses one to split its own work.
+
+- It lists your workflows first and changes a near match rather than adding a twin.
+- It shows the graph as text before anything is saved: the trigger, each node and its type, and what it changes or sends. Anything that pushes, publishes, deploys or messages people follows only an approval step's "approved" edge; a rejection or timeout ends the run. Nodes run skills, prompts, code, HTTP calls, files and messages; no node runs an agent.
+- It asks a "Workflow" question (Create and run once, Create only, Change something or Stop) that names what the trial run would touch. workflow.create and workflow.edit then raise a High-risk card each; workflow.list and workflow.describe raise none.
+- Creating, changing or running a workflow needs the ManageWorkflows permission (the Operator or Admin role); without it the agent says so.
+- It runs the new workflow with workflow.trigger only after "Create and run once", and reports the run. workflow.pause stops one that misbehaves; it deletes a workflow only when you ask.
+- As a sub-agent it returns the graph as text and creates nothing.
+
 ## Limits
 
 - Sub-agents are blocking: no background agents, at most 5 per call, one level deep. Caps per request: Medium 20 agents in 10 delegate calls, Large 44 agents in 22 delegate calls; a reviewed task or a fix round counts 2 agents. The estimate you approved is binding; anything dropped is logged as a `Cap:` line and listed in the report.
@@ -204,6 +215,14 @@ The keyword decides consent only. Size still decides the phases, so a trivial ch
 - Ask for a token in chat, or repeat secret values in plans, commits, PR bodies or briefs.
 - Run `git init` in a folder that is not a repository.
 
+## What's new in 3.1.0
+
+- **It remembers.** One `memory.write` per fact, as it happens: a preference you state or correct, a decision or risk you accept (with its date and the file or commit), the cause of a failure that will recur, and the outcome of a finished task. Your repository, components and libraries are written as `[[wikilinks]]`, which build your knowledge graph. Before it re-decides something you settled earlier, it searches memory first.
+- **What it never stores:** secret values, contact details, file contents or diffs, or what your AGENTS.md and code already say (it offers an AGENTS.md line instead). As a sub-agent it stores nothing and returns `Remember:` lines; Lead Developer stores only those that restate your words or a result it verified. As one step of a plan it stores its own facts.
+- **See or remove it:** Dashboard → Memory lists every entry and draws the graph. Delete an entry there, or ask the agent to forget it (`memory.forget`, which shows a card).
+- **Your document library:** when you name a spec, policy, paper or report that is not in the workspace, it runs `document.search` and cites the title. It adds to the library only when you ask.
+- 3.1.0 keeps the 3.0.0 pins and required tools, so it installs over 3.0.0 without a review hold. The exceptions are Release Engineer, Security Reviewer and Product Manager: their heartbeat adds required tools, so their update waits for one review.
+
 ## What's new in 3.0.0
 
 - Discovery, the design note, the wider plan format, the Lesson step, the terse voice and the "Design" question.
@@ -216,7 +235,7 @@ The keyword decides consent only. Size still decides the phases, so a trivial ch
 - 3.0.0 is a major version, so Sophon never applies it unattended. Take it yourself, one agent at a time: `sophon agents update <id>`.
 - Update every family agent you have installed in one sitting. In between, Lead Developer 3.0.0 gives a companion below 3.0.0 the brief that 2.x understands and tells you once which agents to update, and a 3.0.0 companion still accepts a 2.x brief. An agent you created locally from these files reports no version and counts as current.
 - Four agents are new: `product-owner`, `product-manager`, `release-engineer` and `agent-engineer`. Install the ones you want with `--allow-delegation-from lead-developer`. Updating never changes delegation settings, so an existing allow list needs them added.
-- The instructions are longer. Each new session of this agent, and each sub-agent run of it, reads about 4,400 more tokens than in 2.x.
+- The instructions are longer. Each new session of this agent, and each sub-agent run of it, reads about 5,100 more tokens than in 2.x.
 - 3.0.0 lists the optional `craft-reference` skill, which returns long reference material on request. Sophon offers to install it; if you decline, the agent works from what it carries.
 - Your own edits to an installed agent pause its updates. Add `--discard-local-changes` to replace them.
 

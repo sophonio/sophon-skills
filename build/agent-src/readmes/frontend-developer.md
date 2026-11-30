@@ -87,6 +87,8 @@ The same floor as `ui-ux-designer`, in light and dark:
 - Ship below the quality floor. If you ask it to, it states the cost and offers an alternative.
 - Claim to have seen a screenshot or preview, or push without your choice in the Git menu.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - variant mode, the use-what-exists order, states and breakage, the motion and interaction floor, `DESIGN.md`, and the "Design" question.

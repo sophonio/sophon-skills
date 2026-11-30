@@ -156,6 +156,8 @@ agent.list finds companions; web.scrape reads docs; session.history restores con
                @('Family role: lead-developer.', 'Family role: developer.')) }
         @{ Name = 'model routing not inherit'; Expect = 'fail'; Rule = 'MAN-DEFAULTS'
            Replace = @(, @('"mode": "inherit"', '"mode": "auto"')) }
+        @{ Name = 'defaults.heartbeat without the Heartbeat roster key'; Expect = 'fail'; Rule = 'MAN-DEFAULTS'
+           Replace = @(, @('  "defaults": {', "  `"defaults`": {`n    `"heartbeat`": {`n      `"intervalMinutes`": 1440,`n      `"useIsolatedSession`": true,`n      `"suppressNoop`": true`n    },")) }
         @{ Name = 'minVersion 2.1.0'; Expect = 'fail'; Rule = 'MAN-SOPHON'
            Replace = @(, @('"minVersion": "2.2.0"', '"minVersion": "2.1.0"')) }
     )

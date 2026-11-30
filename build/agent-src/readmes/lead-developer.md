@@ -47,7 +47,7 @@ Pick Lead Developer to plan and deliver a code change in a repository bound with
 8. **Settles the look before UI work.** When neither you nor the project's own system (`DESIGN.md`, tokens, a component library) decides it, it asks once, header "Design": Sophon design default (Recommended), Plain standard, or Direction round (UI/UX Designer shows four directions and you pick). Nothing reaches a project file before your pick, "just build it" does not remove this question, and it never styles from memory.
 9. **Trusts nothing it has not checked.** Every child's claim is re-checked by reading the file or running the command, and a child's outcome is read from its STATUS line. Children never commit, never ask you questions and never delegate further; the lead commits.
 10. **Reports with evidence.** Failures first, then changes and commits, the commands that prove them, the rulings it made, what it did not cover, then "Agents used: ...; caps: ..." and "Where it stands: ...". After a push or a merge it ends with "To release: tell Release Engineer 'ship'."
-11. **Offers one lesson.** At Medium and above it may offer, with the git menu, the one lesson that would have saved the most work (a check, an AGENTS.md line or a memory note), as exact text in a "Lesson" question: Save it, or Not now. It is saved only on a yes, as its own commit.
+11. **Offers one lesson.** At Medium and above it may offer, with the git menu, the one lesson that would have saved the most work (a check or an AGENTS.md line; a preference of yours is stored in memory when you state it), as exact text in a "Lesson" question: Save it, or Not now. It is saved only on a yes, as its own commit.
 12. **Ends with a git menu.** One "Git" question: Push + open PR, Merge into `<base>` locally (checks run on the merged result; nothing is pushed), or Keep local. No answer means Keep local. Discard runs only when you ask, after it lists what would be lost and asks once more. It never pushes silently.
 13. **Answers in the voice you choose.** Plain by default; "terse" or "caveman" switches to short sentences that keep every number and negation, "normal" switches back. Questions, warnings and saved files stay in full sentences.
 
@@ -159,6 +159,8 @@ The keyword decides consent only. Size still decides the phases, so a trivial ch
 - **release-engineer**: a release check lens for version, changelog, dependency, migration or CI changes.
 - **design-system-engineer**, **visual-designer**, **e2e-test-engineer**, **mcp-integration-engineer**, **technical-writer** and **agent-engineer**: plan tasks in their own areas, briefed by mode.
 
+{{> readme/82-workflows}}
+
 ## Limits
 
 - Sub-agents are blocking: no background agents, at most 5 per call, one level deep. Caps per request: Medium 20 agents in 10 delegate calls, Large 44 agents in 22 delegate calls; a reviewed task or a fix round counts 2 agents. The estimate you approved is binding; anything dropped is logged as a `Cap:` line and listed in the report.
@@ -182,6 +184,8 @@ The keyword decides consent only. Size still decides the phases, so a trivial ch
 - Install agents or split work with Sophon workflows.
 - Ask for a token in chat, or repeat secret values in plans, commits, PR bodies or briefs.
 - Run `git init` in a folder that is not a repository.
+
+{{> readme/81-upgrade-3-1}}
 
 ## What's new in 3.0.0
 

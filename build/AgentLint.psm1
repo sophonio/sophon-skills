@@ -14,9 +14,10 @@
       TOOLS-PIN-UNKNOWN TOOLS-PIN-DENIED TOOLS-PIN-RESTRICTED TOOLS-PIN-EDIT TOOLS-PIN-CORE TOOLS-PIN-COUNT
       MAN-JSON MAN-FORMAT MAN-KEYS MAN-ORDER MAN-TYPE MAN-NAME MAN-DISPLAY MAN-VERSION MAN-DESC MAN-META
       MAN-TAGS MAN-AGENT MAN-REQUIRES MAN-DEFAULTS MAN-SOPHON
+      HB-FRONTMATTER HB-TOOLS HB-BODY
 
     Family keys read here (build/AgentFamily.psm1 documents them): Category, RequiredTag, Lead, SkillPolicy, the agent
-    key Skills and, through the callers, AllowRestrictedMentions. Skill rules are evaluated per agent: an agent's
+    keys Skills and Heartbeat and, through the callers, AllowRestrictedMentions (family and agent). Skill rules are evaluated per agent: an agent's
     Skills list (absent = every SkillPolicy skill, @() = none) decides which skill tools it may name and pin and what
     requires.skills holds. A family with a SkillPolicy may name and pin the tools of its
     skills (LINT-SKILL and TOOLS-PIN-UNKNOWN are waived for those tools only) and lists the skills in
@@ -171,7 +172,8 @@ function Get-AgentCatalog {
         Loads build/agent-src/catalog/sophon-tools.psd1 and the tool names declared in skills/*/manifest.json.
     .DESCRIPTION
         SkillTools holds every skill tool name; SkillToolOwner maps each one to its skill folder name (the
-        first skill, in ordinal folder order, that declares it).
+        first skill, in ordinal folder order, that declares it), and SkillToolRisk to that declaration's
+        riskLevel (lower case; empty when it is missing or not a string).
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$RepoRoot)
@@ -193,6 +195,7 @@ function Get-AgentCatalog {
 
     $skillTools = New-StringSet
     $skillToolOwner = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    $skillToolRisk = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
     $warnings = [System.Collections.Generic.List[string]]::new()
     $skillsDir = Join-Path $root 'skills'
     if (Test-Path -LiteralPath $skillsDir -PathType Container) {
@@ -208,7 +211,11 @@ function Get-AgentCatalog {
             if ($json -isnot [System.Collections.IDictionary] -or -not $json.Contains('tools')) { continue }
             foreach ($tool in @($json['tools'])) {
                 if ($tool -is [System.Collections.IDictionary] -and $tool.Contains('name') -and $tool['name'] -is [string]) {
-                    if ($skillTools.Add($tool['name'])) { $skillToolOwner[$tool['name']] = $dir.Name }
+                    if ($skillTools.Add($tool['name'])) {
+                        $skillToolOwner[$tool['name']] = $dir.Name
+                        $risk = if ($tool.Contains('riskLevel') -and $tool['riskLevel'] -is [string]) { $tool['riskLevel'].ToLowerInvariant() } else { '' }
+                        $skillToolRisk[$tool['name']] = $risk
+                    }
                 }
             }
         }
@@ -247,11 +254,13 @@ function Get-AgentCatalog {
         FileExtensions     = New-StringSet $data.FileExtensions
         SkillTools         = $skillTools
         SkillToolOwner     = $skillToolOwner
+        SkillToolRisk      = $skillToolRisk
         Wire               = $wire
         CodeGitOperations  = New-StringSet $data.CodeGitOperations
         StashActions       = New-StringSet $data.StashActions
         GitVerbs           = New-StringSet $data.GitVerbs
         EditTools          = New-StringSet $data.EditTools
+        HeartbeatTools     = New-StringSet $(if ($data.ContainsKey('HeartbeatTools')) { $data.HeartbeatTools } else { @() })
         MetaTools          = New-StringSet $data.MetaTools
         ProfileCore        = $profileCore
         ChildProfiles      = New-StringSet $data.ChildProfiles
@@ -452,18 +461,19 @@ function Invoke-ToolNameLint {
     .SYNOPSIS
         Checks the tool names in one text (v2 design section 7.3, lint items 1-6).
     .PARAMETER Kind
-        soul | tools | readme | manifest. Claude Code names and the phrase are checked in soul and tools only.
+        soul | tools | heartbeat | readme | manifest. Claude Code names and the phrase are checked in soul, tools and
+        heartbeat (the prompt files) only.
     .PARAMETER AllowedSkillTools
         Skill tools this family may name (Get-AgentAllowedSkillTools); LINT-SKILL is waived for them only.
     .PARAMETER AllowRestrictedMentions
-        Restricted tool names this family may name un-negated (family AllowRestrictedMentions); LINT-RESTRICTED
-        is waived for them only. Pinning them stays forbidden (Test-ToolsMdPins).
+        Restricted tool names this agent may name un-negated (the family AllowRestrictedMentions merged with the
+        agent's own); LINT-RESTRICTED is waived for these exact names only. Pinning them stays forbidden (Test-ToolsMdPins).
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][AllowEmptyString()][string]$Text,
         [Parameter(Mandatory)][string]$Path,
-        [Parameter(Mandatory)][ValidateSet('soul', 'tools', 'readme', 'manifest')][string]$Kind,
+        [Parameter(Mandatory)][ValidateSet('soul', 'tools', 'heartbeat', 'readme', 'manifest')][string]$Kind,
         [Parameter(Mandatory)]$Catalog,
         [AllowEmptyCollection()][string[]]$AllowedSkillTools = @(),
         [AllowEmptyCollection()][string[]]$AllowRestrictedMentions = @()
@@ -492,12 +502,12 @@ function Invoke-ToolNameLint {
             & $add 'LINT-HEADING' $n 'heading' "line starts with a heading Sophon appends itself ('$($line.Trim())'); rename it"
         }
 
-        if ($Kind -in 'soul', 'tools') {
+        if ($Kind -in 'soul', 'tools', 'heartbeat') {
             foreach ($m in $Catalog.ClaudeCodeRx.Matches($line)) {
                 & $add 'LINT-CLAUDE' $n $m.Value "Claude Code tool name $($m.Value) in agent text; name the Sophon tool instead"
             }
             if ($script:ClaudePhraseRx.IsMatch($line)) {
-                & $add 'LINT-CLAUDE' $n 'phrase' 'the phrase "Claude Code" is not allowed in SOUL or TOOLS text'
+                & $add 'LINT-CLAUDE' $n 'phrase' 'the phrase "Claude Code" is not allowed in SOUL, TOOLS or HEARTBEAT text'
             }
         }
 
@@ -678,7 +688,7 @@ function Invoke-AgentPreflight {
         [Parameter(Mandatory)][string]$Path,
         [Parameter(Mandatory)]$Rules,
         [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$AllowedHosts,
-        [Parameter(Mandatory)][ValidateSet('soul', 'tools', 'readme', 'manifest')][string]$Kind
+        [Parameter(Mandatory)][ValidateSet('soul', 'tools', 'heartbeat', 'readme', 'manifest')][string]$Kind
     )
 
     $issues = [System.Collections.Generic.List[object]]::new()
@@ -1199,6 +1209,165 @@ function Get-ToolsMdPinUnion {
 }
 
 # ---------------------------------------------------------------------------------------------------------------
+# HEARTBEAT.md
+# ---------------------------------------------------------------------------------------------------------------
+
+function Get-HeartbeatDeclaredTools {
+    <#
+    .SYNOPSIS
+        The tools a HEARTBEAT.md declares in its frontmatter "tools:" block list, deduped in order; empty without
+        a frontmatter or the key. Mirrors Sophon's HeartbeatToolsetDeriver.DeclaredTools, which the agent package
+        exporter writes into requires.tools. Test-HeartbeatMd checks the grammar; this only reads the names.
+    #>
+    [CmdletBinding()]
+    param([AllowNull()][AllowEmptyString()][string]$Text)
+
+    $out = [System.Collections.Generic.List[string]]::new()
+    if ([string]::IsNullOrEmpty($Text)) { return [string[]]@() }
+    $lines = Split-AgentLines $Text
+    if ($lines.Length -eq 0 -or $lines[0] -cne '---') { return [string[]]@() }
+    $inTools = $false
+    for ($k = 1; $k -lt $lines.Length; $k++) {
+        $line = $lines[$k]
+        if ($line -ceq '---') { break }
+        if ($line -ceq 'tools:') { $inTools = $true; continue }
+        if ($inTools -and $line -cmatch '^  - ([a-z][a-z0-9_.-]*)$') {
+            if (-not $out.Contains($Matches[1])) { $out.Add($Matches[1]) }
+            continue
+        }
+        $inTools = $false
+    }
+    return [string[]]$out.ToArray()
+}
+
+function Test-HeartbeatMd {
+    <#
+    .SYNOPSIS
+        Checks the HEARTBEAT.md of an agent whose roster entry sets Heartbeat = $true.
+    .DESCRIPTION
+        HB-FRONTMATTER  line 1 is "---"; the frontmatter holds only a "tools:" key with a block list of 2-space
+                        "  - <tool>" items (no inline list, no blank line, no other key), then a closing "---".
+                        The runtime (HeartbeatToolsetDeriver) reads the same names; without a declaration it would
+                        fall back to scanning the body for tool names.
+        HB-TOOLS        1-6 declared tools, none twice; each is in the catalogue's HeartbeatTools (None or Low risk,
+                        the most a package heartbeat runs without a person) or one of the agent's own skill tools
+                        whose manifest riskLevel is none or low (Catalog.SkillToolRisk);
+                        never denied, restricted, removed in v3, an edit tool or a heartbeat core tool (datetime.now,
+                        memory.search, message.send, schedule.list, and the meta tools tools.search and tools.load).
+        HB-BODY         the body is not empty and contains HEARTBEAT_OK (the no-op reply); every built-in or skill
+                        tool the body names is declared or in the heartbeat core, unless its line is negated.
+    .PARAMETER AllowedSkillTools
+        The agent's own skill tools (Get-AgentAllowedSkillTools with its AgentId); they may be declared too.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Text,
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)]$Catalog,
+        [AllowEmptyCollection()][string[]]$AllowedSkillTools = @()
+    )
+
+    $issues = [System.Collections.Generic.List[object]]::new()
+    $add = { param($rule, $line, $message) $issues.Add((New-AgentIssue $rule $Path $line $message)) }
+    $skillOk = New-StringSet $AllowedSkillTools
+    $core = New-StringSet (@($Catalog.ProfileCore['heartbeat']) + @($Catalog.MetaTools))
+
+    $lines = Split-AgentLines $Text
+    if ($lines.Length -eq 0 -or $lines[0] -cne '---') {
+        & $add 'HB-FRONTMATTER' 1 'line 1 must be exactly "---" (HEARTBEAT.md starts with a frontmatter that declares its tools)'
+        return $issues.ToArray()
+    }
+    $close = -1
+    for ($k = 1; $k -lt $lines.Length; $k++) { if ($lines[$k] -ceq '---') { $close = $k; break } }
+    if ($close -lt 0) {
+        & $add 'HB-FRONTMATTER' 1 'the frontmatter has no closing "---" line'
+        return $issues.ToArray()
+    }
+
+    # Frontmatter: exactly "tools:" and its block list.
+    $declared = [System.Collections.Generic.List[string]]::new()
+    $declaredLines = @{}
+    $seenKey = $false
+    for ($k = 1; $k -lt $close; $k++) {
+        $line = $lines[$k]
+        $n = $k + 1
+        if ($line -ceq 'tools:') {
+            if ($seenKey) { & $add 'HB-FRONTMATTER' $n 'a second "tools:" key' }
+            elseif ($k -ne 1) { & $add 'HB-FRONTMATTER' $n '"tools:" must be the first frontmatter line' }
+            $seenKey = $true
+            continue
+        }
+        if ($line -cmatch '^  - ([a-z][a-z0-9_.-]*)$') {
+            if (-not $seenKey) { & $add 'HB-FRONTMATTER' $n 'a list item belongs under "tools:"'; continue }
+            $tool = $Matches[1]
+            if ($declared.Contains($tool)) { & $add 'HB-TOOLS' $n "$tool is declared twice"; continue }
+            $declared.Add($tool)
+            $declaredLines[$tool] = $n
+            continue
+        }
+        $why = if ($line.Trim().Length -eq 0) { 'blank lines are not allowed in the frontmatter' }
+        elseif ($line -match '^\s*tools:\s*\S') { 'inline lists are not allowed; write a block list ("  - name" lines)' }
+        elseif ($line -match '^\s*[A-Za-z0-9_.-]+:') { "only a ""tools:"" key is allowed in the frontmatter (found '$($line.Trim())')" }
+        else { 'line does not match the HEARTBEAT.md frontmatter grammar ("tools:" then "  - <tool>" lines)' }
+        & $add 'HB-FRONTMATTER' $n $why
+    }
+    if (-not $seenKey) { & $add 'HB-FRONTMATTER' 1 'the frontmatter must declare "tools:"' }
+    elseif ($declared.Count -eq 0) { & $add 'HB-FRONTMATTER' 2 '"tools:" has no list items' }
+
+    # Declared tools.
+    if ($declared.Count -gt 6) { & $add 'HB-TOOLS' ([int]$declaredLines[$declared[0]]) "$($declared.Count) tools declared; at most 6" }
+    foreach ($tool in $declared) {
+        $n = [int]$declaredLines[$tool]
+        $why = $null
+        if ($Catalog.EditTools.Contains($tool)) { $why = 'is an edit tool; a heartbeat edits nothing' }
+        elseif ($Catalog.Denied.ContainsKey($tool)) { $why = "is not a Sophon tool: $($Catalog.Denied[$tool])" }
+        elseif (Test-RestrictedToolName $tool $Catalog) { $why = 'is restricted and never runs in a heartbeat' }
+        elseif ($Catalog.RemovedInV3.Contains($tool)) { $why = 'is removed in Sophon v3' }
+        elseif ($core.Contains($tool)) { $why = 'is already in the heartbeat core; declare only what the core lacks' }
+        elseif ($skillOk.Contains($tool)) {
+            $risk = if ($Catalog.SkillToolRisk.ContainsKey($tool)) { $Catalog.SkillToolRisk[$tool] } else { '' }
+            if ($risk -cnotin 'none', 'low') {
+                $shown = if ($risk) { $risk } else { 'of unknown' }
+                $why = "is $shown risk; a package heartbeat runs only None or Low risk tools"
+            }
+        }
+        elseif (-not $Catalog.HeartbeatTools.Contains($tool) -or -not $Catalog.Allowed.Contains($tool)) {
+            $why = "is not a heartbeat tool (HeartbeatTools in build/agent-src/catalog/sophon-tools.psd1: $(@($Catalog.HeartbeatTools) -join ', '), or one of the agent's skill tools)"
+        }
+        if ($null -ne $why) { & $add 'HB-TOOLS' $n "$tool $why" }
+    }
+
+    # Body.
+    $bodyStart = $close + 1
+    # Assigned directly: an array returned from an if expression unrolls (one line becomes a string, none $null).
+    [string[]]$body = @()
+    if ($bodyStart -le $lines.Length - 1) { $body = [string[]]@($lines[$bodyStart..($lines.Length - 1)]) }
+    $bodyText = [string]::Join("`n", $body)
+    if ($bodyText.Trim().Length -eq 0) {
+        & $add 'HB-BODY' ($close + 2) 'the body is empty; write the checklist the heartbeat runs'
+        return $issues.ToArray()
+    }
+    if (-not $bodyText.Contains('HEARTBEAT_OK', [System.StringComparison]::Ordinal)) {
+        & $add 'HB-BODY' ($close + 2) 'the body must say when to reply HEARTBEAT_OK (the no-op reply that keeps a quiet run silent)'
+    }
+    $known = New-StringSet (@($declared) + @($core))
+    for ($k = 0; $k -lt $body.Length; $k++) {
+        $line = $body[$k]
+        if ($script:NegationRx.IsMatch($line)) { continue }
+        foreach ($m in $script:CandidateRx.Matches($line)) {
+            $token = $m.Groups[1].Value
+            if ($Catalog.NotTools.Contains($token)) { continue }
+            $class = Get-AgentToolClass $token $Catalog
+            if ($class -notin 'allowed', 'restricted', 'skill') { continue }
+            if (-not $known.Contains($token)) {
+                & $add 'HB-BODY' ($bodyStart + $k + 1) "the body names $token, which is neither declared in tools: nor in the heartbeat core (negate the line, or declare it)"
+            }
+        }
+    }
+    return $issues.ToArray()
+}
+
+# ---------------------------------------------------------------------------------------------------------------
 # manifest.json
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -1281,7 +1450,7 @@ function Test-AgentRequiresPolicy {
                 }
             }
             if (-not (Test-OrdinalEqual ([string]::Join(',', [string[]]@($tools))) ([string]::Join(',', $RequiredTools)))) {
-                & $Add 'MAN-REQUIRES' 'requires' "requires.tools must equal the sorted union of the built-in TOOLS.md pins and SkillPolicy.ExtraRequiredTools: [$([string]::Join(', ', $RequiredTools))]"
+                & $Add 'MAN-REQUIRES' 'requires' "requires.tools must equal the sorted union of the built-in TOOLS.md pins, SkillPolicy.ExtraRequiredTools and the HEARTBEAT.md declared tools: [$([string]::Join(', ', $RequiredTools))]"
             }
         }
     }
@@ -1304,11 +1473,14 @@ function Test-AgentManifest {
     .PARAMETER Catalog
         The Get-AgentCatalog result. A family with a SkillPolicy needs it: it tells skill-tool pins from
         built-in pins and checks ExtraRequiredTools. Without it every pin counts as built-in.
+    .PARAMETER HeartbeatTools
+        Get-HeartbeatDeclaredTools of the agent's HEARTBEAT.md (empty without one). They join requires.tools, as
+        Sophon's exporter adds them (AgentPackageExporter.RequiredTools); skill tools among them never do.
     .DESCRIPTION
         requires: without a SkillPolicy it holds tools only, equal to the sorted union of the TOOLS.md pins, and
         is absent when there are no pins. With a SkillPolicy it holds skills (exactly SkillPolicy.Skills, sorted
-        by name, as {"name", "minVersion"}) and then tools (the sorted union of the built-in pins and
-        ExtraRequiredTools; never a skill tool).
+        by name, as {"name", "minVersion"}) and then tools (the sorted union of the built-in pins,
+        ExtraRequiredTools and the HEARTBEAT.md declared tools; never a skill tool).
     #>
     [CmdletBinding()]
     param(
@@ -1318,7 +1490,8 @@ function Test-AgentManifest {
         [Parameter(Mandatory)]$Family,
         [AllowNull()]$ToolsMd,
         [string]$Path,
-        [AllowNull()]$Catalog = $null
+        [AllowNull()]$Catalog = $null,
+        [AllowEmptyCollection()][string[]]$HeartbeatTools = @()
     )
 
     if (-not $Path) { $Path = "agents/$Id/manifest.json" }
@@ -1360,7 +1533,10 @@ function Test-AgentManifest {
     $policy = Get-AgentSkillPolicy $Family $Id
     $policyTools = New-StringSet
     if ($null -ne $Catalog -and $policy.Any) { $policyTools = New-StringSet (Get-AgentAllowedSkillTools $Family $Catalog $Id) }
-    $requiredSet = New-StringSet (@($pins | Where-Object { -not $policyTools.Contains($_) }) + @($policy.ExtraRequiredTools))
+    # HEARTBEAT.md's declared tools count too: Sophon's exporter writes them into requires.tools
+    # (AgentPackageExporter.RequiredTools, HeartbeatToolsetDeriver.DeclaredTools), so install review checks them.
+    $heartbeatRequired = @($HeartbeatTools | Where-Object { -not $policyTools.Contains($_) -and -not ($null -ne $Catalog -and $Catalog.SkillTools.Contains($_)) })
+    $requiredSet = New-StringSet (@($pins | Where-Object { -not $policyTools.Contains($_) }) + @($policy.ExtraRequiredTools) + $heartbeatRequired)
     $requiredList = [System.Collections.Generic.List[string]]::new($requiredSet)
     $requiredList.Sort([System.StringComparer]::Ordinal)
     $requiredTools = [string[]]$requiredList.ToArray()
@@ -1476,8 +1652,8 @@ function Test-AgentManifest {
         elseif ($null -ne $requires.PSObject.Properties['tools']) { $tools = $requires.PSObject.Properties['tools'].Value }
         if ($tools -is [System.Collections.IList] -and $tools -isnot [System.Array]) { $tools = [object[]]@($tools) }
         if ($tools -isnot [System.Array]) { & $add 'MAN-REQUIRES' 'requires' 'requires.tools must be an array' }
-        elseif (-not (Test-OrdinalEqual ([string]::Join(',', [string[]]@($tools))) ([string]::Join(',', $pins)))) {
-            & $add 'MAN-REQUIRES' 'requires' "requires.tools must equal the sorted union of TOOLS.md pins: [$([string]::Join(', ', $pins))]"
+        elseif (-not (Test-OrdinalEqual ([string]::Join(',', [string[]]@($tools))) ([string]::Join(',', $requiredTools)))) {
+            & $add 'MAN-REQUIRES' 'requires' "requires.tools must equal the sorted union of TOOLS.md pins and the HEARTBEAT.md declared tools: [$([string]::Join(', ', $requiredTools))]"
         }
     }
     if ($policy.Any -and $null -ne $Catalog) {
@@ -1493,11 +1669,51 @@ function Test-AgentManifest {
         }
     }
 
-    # defaults.
+    # defaults. defaults.heartbeat only for an agent whose roster entry sets Heartbeat = $true, and then required.
     $defaults = & $get $Manifest 'defaults'
+    $heartbeatAgent = (Get-AgentField $agentEntry 'Heartbeat' $false) -eq $true
     if ($null -eq $defaults) { }
     else {
-        foreach ($key in @(Get-FieldNames $defaults)) { if ($key -cnotin 'subAgents', 'modelRouting') { & $add 'MAN-DEFAULTS' $key "defaults.$key is not allowed" } }
+        foreach ($key in @(Get-FieldNames $defaults)) {
+            if ($key -ceq 'heartbeat') {
+                if (-not $heartbeatAgent) { & $add 'MAN-DEFAULTS' $key 'defaults.heartbeat is allowed only for an agent whose roster entry sets Heartbeat = $true' }
+            }
+            elseif ($key -cnotin 'subAgents', 'modelRouting') { & $add 'MAN-DEFAULTS' $key "defaults.$key is not allowed" }
+        }
+        $heartbeat = & $get $defaults 'heartbeat'
+        if ($heartbeatAgent -and $null -eq $heartbeat) { & $add 'MAN-DEFAULTS' 'defaults' 'defaults.heartbeat is required for a Heartbeat agent (intervalMinutes 60 or more, useIsolatedSession and suppressNoop true)' }
+        if ($heartbeatAgent -and $null -ne $heartbeat) {
+            if ($heartbeat -isnot [System.Management.Automation.PSCustomObject] -and $heartbeat -isnot [System.Collections.IDictionary]) {
+                & $add 'MAN-DEFAULTS' 'heartbeat' 'defaults.heartbeat must be an object'
+            }
+            else {
+                # Keys: AgentPackageFormat.HeartbeatKeys (sophon src/Sophon.Core/Agents/Packaging/AgentPackageFormat.cs).
+                # Turning the heartbeat on, notifications, the model and approvals stay the person's settings; the
+                # marketplace rejects those paths (AgentPackageFormat.ForbiddenPaths).
+                $hbKeys = @(Get-FieldNames $heartbeat)
+                foreach ($key in $hbKeys) {
+                    if ($key -cnotin 'intervalMinutes', 'activeFromLocalTime', 'activeToLocalTime', 'useIsolatedSession', 'useLightContext', 'suppressNoop') {
+                        & $add 'MAN-DEFAULTS' $key "defaults.heartbeat.$key is not allowed (keys: intervalMinutes, activeFromLocalTime, activeToLocalTime, useIsolatedSession, useLightContext, suppressNoop)"
+                    }
+                }
+                $interval = & $get $heartbeat 'intervalMinutes'
+                if (-not ($interval -is [long] -or $interval -is [int]) -or $interval -lt 60 -or $interval -gt 10080) {
+                    & $add 'MAN-DEFAULTS' 'intervalMinutes' 'defaults.heartbeat.intervalMinutes must be an integer from 60 to 10080'
+                }
+                foreach ($flag in 'useIsolatedSession', 'suppressNoop') {
+                    $flagValue = & $get $heartbeat $flag
+                    if ($flagValue -isnot [bool] -or -not $flagValue) { & $add 'MAN-DEFAULTS' 'heartbeat' "defaults.heartbeat.$flag must be true" }
+                }
+                if ($hbKeys -ccontains 'useLightContext' -and (& $get $heartbeat 'useLightContext') -isnot [bool]) { & $add 'MAN-DEFAULTS' 'useLightContext' 'defaults.heartbeat.useLightContext must be true or false' }
+                $from = & $get $heartbeat 'activeFromLocalTime'
+                $to = & $get $heartbeat 'activeToLocalTime'
+                if (($null -eq $from) -ne ($null -eq $to)) { & $add 'MAN-DEFAULTS' 'heartbeat' 'defaults.heartbeat needs both activeFromLocalTime and activeToLocalTime, or neither' }
+                foreach ($pair in @(@('activeFromLocalTime', $from), @('activeToLocalTime', $to))) {
+                    if ($null -ne $pair[1] -and ($pair[1] -isnot [string] -or $pair[1] -cnotmatch '^([01]\d|2[0-3]):[0-5]\d\z')) { & $add 'MAN-DEFAULTS' $pair[0] "defaults.heartbeat.$($pair[0]) must be a 24-hour HH:mm time" }
+                }
+                if ($from -is [string] -and (Test-OrdinalEqual $from $to)) { & $add 'MAN-DEFAULTS' 'activeToLocalTime' 'defaults.heartbeat.activeToLocalTime must differ from activeFromLocalTime (equal times make an empty window)' }
+            }
+        }
         $routing = & $get $defaults 'modelRouting'
         $routingKeys = @(Get-FieldNames $routing)
         if ($null -eq $routing -or $routingKeys.Count -ne 1 -or -not (Test-OrdinalEqual (& $get $routing 'mode') 'inherit')) { & $add 'MAN-DEFAULTS' 'modelRouting' 'defaults.modelRouting must be exactly {"mode":"inherit"}' }
@@ -1575,9 +1791,10 @@ function Get-AgentLintTestFamily {
 function Invoke-AgentLintFixtures {
     <#
     .SYNOPSIS
-        Runs tests/agents/fixtures/{lint,scan,toolsmd,manifest}/cases.psd1 and returns every case that did not
+        Runs tests/agents/fixtures/{lint,scan,toolsmd,manifest,heartbeat}/cases.psd1 and returns every case that did not
         behave as its Expect says (empty when all pass). A 'fail' case passes when at least one issue carries
-        its Rule (or any issue when Rule is empty); a 'pass' case passes when there are no issues.
+        its Rule (or any issue when Rule is empty) and, when the case sets Match, that issue's Message contains
+        Match (ordinal substring); a 'pass' case passes when there are no issues.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$RepoRoot)
@@ -1590,7 +1807,7 @@ function Invoke-AgentLintFixtures {
     $failures = [System.Collections.Generic.List[object]]::new()
     $total = 0
 
-    foreach ($suite in 'lint', 'scan', 'toolsmd', 'manifest') {
+    foreach ($suite in 'lint', 'scan', 'toolsmd', 'manifest', 'heartbeat') {
         $file = Join-Path $root "tests/agents/fixtures/$suite/cases.psd1"
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
             $failures.Add([pscustomobject]@{ Suite = $suite; Name = '(file)'; Expect = 'present'; Rule = ''; Got = 'missing'; Detail = $file })
@@ -1616,6 +1833,10 @@ function Invoke-AgentLintFixtures {
                         $text = Expand-AgentFixtureText $case
                         $parsed = Read-ToolsMd -Text $text -Path "fixture:$name"
                         $issues = @($parsed.Issues) + @(Test-ToolsMdPins -ToolsMd $parsed -Path "fixture:$name" -Catalog $catalog)
+                    }
+                    'heartbeat' {
+                        $text = Expand-AgentFixtureText $case
+                        $issues = @(Test-HeartbeatMd -Text $text -Path "fixture:$name" -Catalog $catalog -AllowedSkillTools ([string[]]@(Get-AgentField $case 'SkillTools' @())))
                     }
                     'manifest' {
                         $raw = Expand-AgentFixtureText $case 'Json'
@@ -1643,12 +1864,14 @@ function Invoke-AgentLintFixtures {
 
             $got = @($issues | ForEach-Object { $_.Rule } | Select-Object -Unique)
             $wantRule = [string](Get-AgentField $case 'Rule' '')
+            $wantMatch = [string](Get-AgentField $case 'Match' '')
             $ok = if ($case.Expect -eq 'pass') { $issues.Count -eq 0 }
+            elseif ($wantRule -and $wantMatch) { @($issues | Where-Object { $_.Rule -ceq $wantRule -and ([string]$_.Message).Contains($wantMatch, [System.StringComparison]::Ordinal) }).Count -gt 0 }
             elseif ($wantRule) { $got -contains $wantRule }
             else { $issues.Count -gt 0 }
             if (-not $ok) {
                 $detail = @($issues | Select-Object -First 4 | ForEach-Object { "$($_.Rule) L$($_.Line): $($_.Message)" }) -join ' | '
-                $failures.Add([pscustomobject]@{ Suite = $suite; Name = $name; Expect = $case.Expect; Rule = $wantRule; Got = ($got -join ','); Detail = $detail })
+                $failures.Add([pscustomobject]@{ Suite = $suite; Name = $name; Expect = $case.Expect; Rule = $(if ($wantMatch) { "$wantRule ~ '$wantMatch'" } else { $wantRule }); Got = ($got -join ','); Detail = $detail })
             }
         }
     }
@@ -1660,6 +1883,7 @@ function Invoke-AgentLintFixtures {
 Export-ModuleMember -Function @(
     'Get-AgentCatalog', 'Get-ScanRules', 'Get-AgentToolClass', 'Invoke-ToolNameLint', 'Invoke-AgentPreflight',
     'Read-ToolsMd', 'Invoke-AgentToolPinsParse', 'Test-ToolsMdPins', 'Get-ToolsMdPinUnion', 'Test-AgentManifest',
+    'Test-HeartbeatMd', 'Get-HeartbeatDeclaredTools',
     'Get-AgentSkillPolicy', 'Get-AgentSkillRoster', 'Get-AgentAllowedSkillTools', 'Get-AgentNegationRegex',
     'Test-SensitiveKeyName', 'Get-AgentField', 'Get-AgentLintTestFamily', 'Expand-AgentFixtureText',
     'Invoke-AgentLintFixtures'

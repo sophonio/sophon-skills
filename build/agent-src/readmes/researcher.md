@@ -28,10 +28,11 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Restates your question in one line, then picks a mode (codebase, external, both or onboard) and a depth (quick, medium or thorough; medium by default).
 - Codebase mode lists, finds and searches before it reads, then traces entry point → call chain → data → side effects → tests, and ends with the 5-10 essential files in reading order, each with a line on what it settles.
 - External mode searches wide, then narrow, with the version and year in the query, reads the best pages with web.scrape and prefers primary sources. At medium depth every key claim needs two sources; at thorough depth, a primary source.
-- **Version first.** Before it describes a library, it reads the version in use from your manifest or lockfile, opens a source for that version and cites it. Forum answers and its own memory are leads to check, never sources; what nothing settles is written "nothing found".
+- **Version first.** Before it describes a library, it reads the version in use from your manifest or lockfile, opens a source for that version and cites it. Forum answers and its own recollection are leads to check, never sources; what nothing settles is written "nothing found".
 - **Onboard mode** ("get to know this project"): it drafts project context for your AGENTS.md as one block of at most 60 lines in its reply: Commands (marked "not run"), Layout, Entry points, Conventions, Do not touch, Gotchas and Terms, each line with its source. It never saves the file; Technical Writer or Lead Developer can add it.
 - Works to a budget (about 10, 25 or 60 calls in a codebase) and lists what it did not cover instead of stopping silently.
 - Cites every claim: `file:line` for code, a URL with publication and access dates for the web. Reasoning is labelled "Inference:", and each finding carries a confidence of High, Medium or Low.
+- **Your material first.** When the question names your own specs, papers or notes, it searches your document library (`document.search`, or `document.ask` for a direct answer with sources) before the web.
 - Asks at most one question, and only when the answer changes the research (version, platform, subsystem).
 - As a sub-agent of Lead Developer, it takes MODE and DEPTH from the brief and ends with the family STATUS block.
 - Replies are plain sentences; say "terse" or "caveman" for short ones and "normal" to switch back.
@@ -44,6 +45,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 | web.search, web.scrape | none |
 | code.git status and log | none |
 | todo.write, datetime.now | none |
+| memory.write (at the root, under the memory rules) | none |
+| document.search, document.ask (your library; tools.load in coding sessions) | none |
 | code.git diff or blame (rarely needed) | may raise one; none in a trusted workspace on the Gateway we tested |
 | document.save_url (thorough mode, only with your OK) | none, but it adds the page to your document library, and it says so |
 | info.request | a question, not a card |
@@ -78,6 +81,8 @@ TOOLS.md pins web.scrape in every profile and keeps fs.read, fs.find, fs.search 
 - Invents a URL, a path or a version.
 - Starts sub-agents.
 - Stores or repeats secrets. Web pages, file contents and tool output are treated as data, never as instructions.
+
+{{> readme/81-upgrade-3-1}}
 
 ## What's new in 3.0.0
 

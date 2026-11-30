@@ -60,9 +60,17 @@ A ship costs the files it edits plus about five cards; each further outward step
 
 The plan card carries the steps of a ship, deploy, watch or rollback; check works read-only.
 
+{{> readme/82-workflows}}
+
+## Heartbeat
+
+The heartbeat (HEARTBEAT.md, "Release watch") checks each library on its watch list for new releases, deprecations and end-of-life notices from the last 7 days. It reports each new item once, most urgent first, with its link and "ask Release Engineer: upgrade <library>".
+
+{{> readme/83-heartbeat}}
+
 ## Limits
 
-- Nothing runs in the background, so a watch lasts at most 15 minutes inside one turn, and only in a bound session.
+- A deploy watch runs only inside one turn (at most 15 minutes, in a bound session); only a workflow you asked for or the heartbeat runs later.
 - It reads CI results only through commands the project names.
 - As a sub-agent it only prepares and reports: nothing leaves the machine and it does not commit.
 
@@ -71,8 +79,10 @@ The plan card carries the steps of a ship, deploy, watch or rollback; check work
 - Force-pushes, deletes a tag or a release, or merges a pull request unasked.
 - Bumps a version you have not confirmed, or edits a lockfile by hand.
 - Loosens a test to let an upgrade through.
-- Leaves anything running.
+- Leaves anything running, apart from a workflow you asked for or the heartbeat you turned on.
 - Runs an outward step on an unanswered question.
+
+{{> readme/81-upgrade-3-1}}
 
 {{> readme/70-reference-skill}}
 

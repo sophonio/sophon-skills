@@ -207,7 +207,8 @@ The same order holds for `craft-reference`, which every development agent except
 requires. Run `python -B build/craft-reference/generate.py --check --release` and
 `pwsh -NoProfile -File build/craft-reference/Test-CraftSources.ps1` first; the release check fails
 while a topic source is unpinned or the owner's sign-off of the Sophon topics is missing. The
-development family 3.0.0 is then published in this order, by hand:
+development family 3.0.0 was published in this order, by hand (the 3.0.0 procedure; 3.1.0 follows
+below):
 
 1. Check the five new slugs while signed in: `craft-reference`, `product-owner`, `product-manager`,
    `release-engineer` and `agent-engineer` (skill and agent names share one namespace). A hit not
@@ -230,6 +231,14 @@ That is 22 uploads. The hourly upload limit is a deployment setting (the Marketp
 500 for one publisher), so confirm the production value before planning the sitting. Publishing stays
 manual: nothing on merge or in CI uploads an agent, and the full runbook is in
 [AGENTS.md](AGENTS.md) section 13.
+
+**Publishing 3.1.0.** No slug is new and `craft-reference` is unchanged, so steps 1 to 3 drop out:
+upload the nineteen companions and Artifact Creator first and `lead-developer` last, then tag
+`agents-v3.1.0` and commit its `SHA256SUMS`. Release Engineer, Security Reviewer and Product Manager
+gained required tools for their heartbeat, so their update waits for one review. Run the release
+checklist of [the 3.1.0 design](plans/2026-11-30-agents-platform-features-design.md) first.
+Video Producer 1.1.0 is a new upload of its own, after `ffmpeg-video` is approved. The science
+family moves to 1.1.0 and stays unpublished until its live evaluation passes.
 
 ## 8. Releasing a vendored skill (ffmpeg-video)
 
