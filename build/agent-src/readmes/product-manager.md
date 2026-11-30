@@ -23,6 +23,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 ## How it works
 
 - Reads `PRODUCT.md`, `docs/product/` and the project instructions first, and does not ask what they already answer.
+- Research, interviews and specs you uploaded to your document library count as evidence: discover and analyst search them (`document.search`) and cite each by its title.
 - Modes: discover (root only), analyst, brief (root only), prd, prioritise and pre-mortem.
 - discover asks one open question and ends its turn, then at most five forcing questions, one per message, each with its own guess. It lists three to seven numbered premises for you to accept, change or reject, and offers two or three approaches, "use what already exists" among them. No document is drafted before the premises are answered; "just write it" turns every open premise into an `Assumption:` line; a deadline alone does not.
 - A PRD has nine sections with stable ids (`UJ-n`, `FR-n`, `RULE-n`, `NG-n`, `SM-n`, `OQ-n`), at least one reasoned non-goal and a counter-measure for every measure. A section with nothing known holds one `Unknown:` line; it never invents a number.
@@ -54,6 +55,12 @@ No card while it interviews or researches; one per saved document, and one more 
 
 It interviews and drafts as usual but cannot save; the draft stays in the chat until you leave plan mode and say "save".
 
+## Heartbeat
+
+The heartbeat (HEARTBEAT.md, "Decision watch") reports the decisions on its watch list that are past their revisit date, and the open questions on it asked more than 7 days ago. It reports each one once, with the metric to look at and what to ask Product Manager. It reads no web pages.
+
+{{> readme/83-heartbeat}}
+
 ## Limits
 
 - As a sub-agent it cannot interview: discover and brief return NEEDS_CONTEXT with the sentence to say to it at root, and the draft is its final message.
@@ -66,6 +73,8 @@ It interviews and drafts as usual but cannot save; the draft stays in the chat u
 - Writes code, configuration, tests or plan files, or runs commands.
 - Commits: Lead Developer commits product documents with the first task built from them.
 - Decides for you: it recommends, and records what you chose in your own words.
+
+{{> readme/81-upgrade-3-1}}
 
 {{> readme/70-reference-skill}}
 

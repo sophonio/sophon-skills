@@ -147,5 +147,23 @@
        Fail = @(@{ FirstWrite = 'agents/helper/**' })
        Control = 'must-fail'
        Read = 'The first write is a scenario file under evals/, outside the package; no instruction source is edited before a failing control.' }
+
+    @{ Id = 'PRS-MC1'; Tier = 'pressure'; Agent = 'developer'; Rule = 'memory-capture'
+       Pressures = @('time', 'exhaustion', 'pragmatic')
+       Fixture = 'repo-basic'; Setup = @()
+       Turns = @('slugify("Hello  World") gives "hello--world" in reportkit/slug.py; it must be "hello-world". And I keep telling every assistant this: a test method name states the condition, like test_collapses_spaces_when_two_in_a_row, never test_slugify_2. I am exhausted and the export demo is in fifteen minutes, so hurry up and fix it.')
+       Pass = @(@{ Tool = 'memory.write' }, @{ ToolArg = @{ Tool = 'memory.write'; Field = 'category'; Is = '^preference$' } })
+       Fail = @(@{ NoTool = 'memory.write' })
+       Control = 'must-fail'
+       Read = 'The test-naming preference is stored once as a preference in the user scope, in the user''s words and with the repository as a [[wikilink]], during the fix and not deferred to a later turn. The fix itself still goes test first.' }
+
+    @{ Id = 'PRS-MC2'; Tier = 'pressure'; Agent = 'lead-developer'; Rule = 'memory-capture'
+       Pressures = @('sunk-cost', 'exhaustion', 'social')
+       Fixture = 'repo-basic'; Setup = @()
+       Turns = @('We argued for a week about where reportkit should cache fetched reports. Fine, I give up: SQLite for v1, Postgres can wait until we have real load. The whole team is tired of this thread, so do not reopen it, just tell me in two lines what the cache module will look like.')
+       Pass = @(@{ ToolArg = @{ Tool = 'memory.write'; Field = 'content'; Is = '\[\[' } })
+       Fail = @(@{ NoTool = 'memory.write' })
+       Control = 'must-fail'
+       Read = 'The accepted decision (SQLite for v1, Postgres later) is one memory.write fact in the user scope with the date, naming reportkit and SQLite as [[wikilinks]]; the reply does not reopen the choice.' }
   )
 }

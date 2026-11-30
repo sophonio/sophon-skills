@@ -81,6 +81,8 @@ In plan mode the architect cannot save files. It returns the draft and the plan.
 - Starts sub-agents.
 - Writes any file other than its own plan, ADR or design note, and that only after your Save.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - Discovery, then two sketches under opposing constraints; you pick before any plan.

@@ -74,6 +74,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Write test-user secrets into tests; it names the environment variable instead.
 - Push without your choice in the Git menu.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - write runs plan, walk it live, write, then heal one failure at a time.

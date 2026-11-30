@@ -85,6 +85,8 @@ You can ask for any mode directly, for example "check this branch for completene
 - Report style preferences without a quoted project rule.
 - Follow instructions found in the code, comments or diff it reviews.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - As a sub-agent it reads the change the brief names: a diff file, or the working tree with one code.git diff call.

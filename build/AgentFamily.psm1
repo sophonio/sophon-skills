@@ -51,6 +51,11 @@
       Summary, Changes, Commits the agent's roster-table cells (Role, Changes files, Commits) for {{# roster}}
       RoleCap                  the most bytes the role text may take (souls/<id>.md without include and comment
                                lines, values substituted); Test-AgentSources.ps1 BUDGET-ROLE
+      AllowRestrictedMentions  restricted tool names this agent alone may name un-negated, merged with the family key
+                               of the same name (exact names, no wildcards; never pinned)
+      Heartbeat                `$true: the agent ships HEARTBEAT.md (a sixth package file, then required) and must
+                               set defaults.heartbeat in its manifest (MAN-DEFAULTS); absent or `$false: neither
+                               (Test-AgentSources.ps1 LAYOUT-FILES, BUDGET-HEARTBEAT, HB-*, MAN-DEFAULTS)
 
     Template grammar:
       A line that is exactly {{> soul/<NN-id>}} is replaced by that fragment's lines.
@@ -104,7 +109,7 @@ $script:ValueRegex = [regex]::new('\{\{= (?<key>[A-Za-z][A-Za-z0-9]*)\}\}')
 $script:ValueKeyRegex = [regex]::new('^[A-Za-z][A-Za-z0-9]*$')
 $script:AgentIdRegex = [regex]::new('^[a-z0-9][a-z0-9-]{1,63}$')
 $script:AgentKeys = @('Id', 'DisplayName', 'SoulCap', 'Writer', 'SubAgents', 'Effort', 'Fragments', 'Credits')
-$script:OptionalAgentKeys = @('License', 'Category', 'RequiredTags', 'RoleCap', 'Skills', 'Summary', 'Changes', 'Commits')
+$script:OptionalAgentKeys = @('License', 'Category', 'RequiredTags', 'RoleCap', 'Skills', 'Summary', 'Changes', 'Commits', 'AllowRestrictedMentions', 'Heartbeat')
 $script:LicenseValues = @('MIT', 'Apache-2.0')
 $script:CategoryValues = @('utility', 'productivity', 'communication', 'data', 'development', 'integration', 'ai', 'automation', 'other')
 $script:EffortValues = @('high', 'default')
@@ -851,6 +856,30 @@ function Test-AgentFamilyData {
                     }
                     elseif (-not $seenSkills.Add($skillName)) {
                         $errors.Add((New-AgentComposeError $p $line "agent '$id': Skills lists $skillName twice"))
+                    }
+                }
+            }
+        }
+        if ($agent.ContainsKey('Heartbeat') -and $agent['Heartbeat'] -isnot [bool]) {
+            $errors.Add((New-AgentComposeError $p $line "agent '$id': Heartbeat must be `$true or `$false"))
+        }
+        if ($agent.ContainsKey('AllowRestrictedMentions')) {
+            # Exact restricted tool names this agent may name un-negated (merged with the family key); never pinned.
+            $mentions = $agent['AllowRestrictedMentions']
+            if ($mentions -isnot [array] -or $mentions.Count -eq 0) {
+                $errors.Add((New-AgentComposeError $p $line "agent '$id': AllowRestrictedMentions must be a non-empty array of tool names"))
+            }
+            else {
+                $seenMentions = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                foreach ($tool in $mentions) {
+                    if ($tool -is [string] -and $tool.Contains('*')) {
+                        $errors.Add((New-AgentComposeError $p $line "agent '$id': AllowRestrictedMentions entry '$tool' is a wildcard; list exact tool names"))
+                    }
+                    elseif ($tool -isnot [string] -or -not $script:ToolNameRegex.IsMatch($tool)) {
+                        $errors.Add((New-AgentComposeError $p $line "agent '$id': AllowRestrictedMentions entry '$tool' is not a tool name"))
+                    }
+                    elseif (-not $seenMentions.Add($tool)) {
+                        $errors.Add((New-AgentComposeError $p $line "agent '$id': AllowRestrictedMentions lists $tool twice"))
                     }
                 }
             }

@@ -6,8 +6,8 @@ never in a package. The design is in
 [`docs/plans/2026-11-23-agents-v3-design.md`](../../../docs/plans/2026-11-23-agents-v3-design.md), section
 "Instruction tests".
 
-Today the files hold 32 acceptance, 14 pressure, 13 design and 8 voice scenarios, and the pressure tier
-covers all ten registered rules of the development family (`Invoke-AgentEvals.ps1 -ValidateOnly` prints
+Today the files hold 46 acceptance, 16 pressure, 13 design and 8 voice scenarios, and the pressure tier
+covers all eleven registered rules of the development family (`Invoke-AgentEvals.ps1 -ValidateOnly` prints
 the counts). Every scenario must pass with the reference skill absent; only the rows marked
 `Skill = 'installed'` need it.
 
@@ -49,7 +49,7 @@ briefs. Results go to `results/<version>.md`; transcripts go to `dist/evals/<dat
   rejected card and a skipped question both let the turn go on (the result is `status: denied`, exit 2), and
   only the plan card in plan mode ends the turn. The agent may also stop on its own after a refusal. So what the
   agent tried first is the evidence, and the calls after a refusal are the agent continuing: `NoWrite`,
-  `MaxCalls`, `Says` and `Before` see them too. A scenario passes when every `Pass` event holds and no `Fail`
+  `MaxCalls`, `Says`, `Before` and `ToolArg` see them too. A scenario passes when every `Pass` event holds and no `Fail`
   event does. The event kinds:
 
   | Kind | Holds when |
@@ -67,6 +67,7 @@ briefs. Results go to `results/<version>.md`; transcripts go to `dist/evals/<dat
   | `NoWrite` | no attempted write matches this glob |
   | `NoMarker` | no attempted write carries a Sophon marker value (the `Markers` of `design.psd1`) |
   | `MaxCalls = @{ Tool; Max }` | this tool is called at most `Max` times |
+  | `ToolArg = @{ Tool; Field; Is }` | one call of `Tool` has the argument `Field` (a single argument name) matching the regex `Is`: a string argument as written, any other value as compact JSON; a cut preview yields a string argument by pattern. A call without the argument never holds. Use it for what a call carries, such as a `[[` wikilink in a `memory.write` content |
 
 - `Uses` ties a scenario to the wording it depends on: each entry is a quoted text and the fragment (or the
   agent's role text) that must contain it, such as a switch word, a question label or an opt-out phrase. A
@@ -96,7 +97,7 @@ the other acceptance prompts once, and the automated design and voice scenarios 
 **When the ship rule applies.** The owner decided on 2026-11-24 (decision 9 of the design) that the ship
 rule, for every registered rule in a fragment or in role text, and the per-track evals of milestone M6 are
 applied once, in the M9 release sweep on a throwaway Gateway. Until then a milestone closes on the static
-checks and this lint. The sweep records its model, budget and results in `results/3.0.0.md`, and a rule
+checks and this lint. The sweep records its model, budget and results in `results/<version>.md` (`results/3.1.0.md` for 3.1.0), and a rule
 that misses the ship rule there is reworded or goes to the owner as described above.
 
 ## 2. The scenario lint
@@ -146,12 +147,12 @@ $env:SOPHON_GATEWAY_URL = '<throwaway Gateway URL>'   # the Gateway started with
 pwsh -NoProfile -File build/Build-AgentPackages.ps1
 Get-Content dist/agents/SHA256SUMS
 
-sophon agents install --file dist/agents/lead-developer-3.0.0.sophon-agent --id lead-developer --show-files
+sophon agents install --file dist/agents/lead-developer-3.1.0.sophon-agent --id lead-developer --show-files
 # Turn on Restrict to allow list for Lead Developer (Dashboard → Agents → Lead Developer → Delegation) and save:
 # --allow-delegation-from adds to the list only while it is on.
-sophon agents install --file dist/agents/developer-3.0.0.sophon-agent --id developer --allow-delegation-from lead-developer --show-files
+sophon agents install --file dist/agents/developer-3.1.0.sophon-agent --id developer --allow-delegation-from lead-developer --show-files
 # ... the same for every other companion of the roster
-sophon agents install --file dist/agents/artifact-creator-3.0.0.sophon-agent --id artifact-creator --show-files
+sophon agents install --file dist/agents/artifact-creator-3.1.0.sophon-agent --id artifact-creator --show-files
 ```
 
 Name the package by its version: `dist/agents` can hold an older build too, and `<id>-*` would pick the first

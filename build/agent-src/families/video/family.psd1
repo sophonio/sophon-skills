@@ -9,7 +9,7 @@
 @{
   Id = 'video'
   FamilyMajor = 1
-  FamilyVersion = '1.0.0'
+  FamilyVersion = '1.1.0'
   SophonCli = '^2\.2\.\d+'
   MinSophonVersion = '2.2.0'
   Author = 'Buildersoft LLC'

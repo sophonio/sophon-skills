@@ -273,6 +273,14 @@
                                'memory.write', 'os.execute', 'sessions.yield', 'todo.write', 'web.search')
     }
 
+    # Tools a HEARTBEAT.md may declare in its frontmatter tools: list (HB-TOOLS, Test-HeartbeatMd in
+    # build/AgentLint.psm1), besides the agent's own skill tools whose manifest riskLevel is none or low (the
+    # catalogue's SkillToolRisk). Package heartbeats approve calls automatically
+    # only up to Low risk, so every entry is a None- or Low-risk built-in that reads, searches or records memory:
+    # never restricted, never an edit tool and never in the heartbeat core above (datetime.now, memory.search,
+    # message.send and schedule.list are always present). Each name must also be in Allowed.
+    HeartbeatTools = @('document.read', 'document.search', 'memory.list', 'memory.write', 'web.feed', 'web.scrape', 'web.search')
+
     # Profiles where a scoped tool set can replace the core, so pinning a core tool there is meaningful.
     ChildProfiles = @('subagent', 'coding.subagent', 'graphnode', 'coding.graphnode')
 }

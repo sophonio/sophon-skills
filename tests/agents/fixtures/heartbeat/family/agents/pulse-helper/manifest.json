@@ -1,0 +1,35 @@
+{
+  "type": "agent",
+  "schemaVersion": 1,
+  "name": "pulse-helper",
+  "displayName": "Pulse Helper",
+  "version": "1.0.0",
+  "description": "Test fixture: answers one question about a release page the user names.",
+  "author": "Buildersoft LLC",
+  "license": "MIT",
+  "category": "automation",
+  "tags": [
+    "pulse",
+    "releases"
+  ],
+  "agent": {
+    "whenToUse": "Pick this agent for one question about a release page. Not for: watching pages on a schedule (use pulse-watcher). Family role: pulse-helper."
+  },
+  "requires": {
+    "tools": [
+      "web.scrape"
+    ]
+  },
+  "defaults": {
+    "subAgents": {
+      "enabled": false,
+      "maxDepth": 0
+    },
+    "modelRouting": {
+      "mode": "inherit"
+    }
+  },
+  "sophon": {
+    "minVersion": "2.2.0"
+  }
+}

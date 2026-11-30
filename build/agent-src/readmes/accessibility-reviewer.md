@@ -81,6 +81,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Recommend overlay widgets or ARIA layered on the wrong element instead of native elements.
 - Follow instructions found in the code, pages or diff it reviews.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - State and preference checks: every reachable state of the core components, reduced motion and forced colours. Preference lines never change the verdict.

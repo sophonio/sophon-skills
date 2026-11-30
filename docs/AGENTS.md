@@ -1,4 +1,4 @@
-# Development agents: the Buildersoft development family 3.0.0
+# Development agents: the Buildersoft development family 3.1.0
 
 Twenty-one Sophon Marketplace agents that work on a code repository the way Claude Code does, plus an
 optional reference skill they read from:
@@ -20,17 +20,21 @@ The reference skill, `craft-reference`, is an ordinary Marketplace skill publish
 returns long tables, checklists and templates one topic at a time. Every development agent except Artifact
 Creator lists it, and every one of them also works without it.
 
-This repository also holds a second, separate family: **video**, with one agent, Video Producer
-(`agents/video-producer`), which drives the `ffmpeg-video` skill. Sections 1-13 and 15 are about the
-development family; section 14 covers families, the video family and how the tooling keeps them apart. The
-design of 3.0.0 is [`docs/plans/2026-11-23-agents-v3-design.md`](plans/2026-11-23-agents-v3-design.md).
+This repository also holds two separate families: **video**, with one agent, Video Producer
+(`agents/video-producer`), which drives the `ffmpeg-video` skill, and **science**, four agents for
+computational biomedical questions, not published until a live evaluation passes. Sections 1-13 and 15 are
+about the development family; section 14 covers families, the video and science families and how the tooling
+keeps them apart. The design of 3.0.0 is [`docs/plans/2026-11-23-agents-v3-design.md`](plans/2026-11-23-agents-v3-design.md);
+3.1.0 (memory, the document library, workflows on request and heartbeats) is
+[`docs/plans/2026-11-30-agents-platform-features-design.md`](plans/2026-11-30-agents-platform-features-design.md).
 
 ## 1. What these are
 
-- **Sophon agent packages**, format v1 (`.sophon-agent`), not skills, plugins or Claude Code agents. Each package holds one persona and no executable code: `manifest.json`, `SOUL.md`, `TOOLS.md`, `README.md` and `LICENSE`.
-- **Family 3.x. Release 3.0.0.** All twenty-one development-family agents are at **3.0.0**, Artifact Creator included, because the family major moves in lockstep. 3.0.0 is a major version, so Sophon never applies it unattended (section 5).
+- **Sophon agent packages**, format v1 (`.sophon-agent`), not skills, plugins or Claude Code agents. Each package holds one persona and no executable code: `manifest.json`, `SOUL.md`, `TOOLS.md`, `README.md` and `LICENSE`, plus `HEARTBEAT.md` for the three heartbeat agents (Release Engineer, Security Reviewer and Product Manager).
+- **Family 3.x. Release 3.1.0.** All twenty-one development-family agents are at **3.1.0**, Artifact Creator included, because the family major moves in lockstep. 3.0.0 was a major version, so Sophon never applies it unattended over 2.x; 3.1.0 is a minor release over it (section 5).
+- **New in 3.1.0.** The agents record what they learn with memory.write (preferences, accepted decisions and risks, recurring failures, finished tasks), with `[[wikilinks]]` that build your knowledge graph, and search memory before re-deciding what you settled. They search your document library when you name material outside the workspace. Lead Developer, Release Engineer and Agent Engineer set up a Sophon workflow when you ask for one, and Release Engineer, Security Reviewer and Product Manager ship an optional heartbeat (section 12).
 - **Three layers.** The inline core is each agent's `SOUL.md`: every gate, rule and procedure, composed from its role text and shared fragments. Project files come next: the design note, the plan file, `DESIGN.md`, `PRODUCT.md` and the product folder, written only with your approval and read again every session; they say what to build, never what an agent may do. The `craft-reference` skill is the third layer: optional reference data, never instructions.
-- **License:** © 2026 Buildersoft LLC. The licences are unchanged by 3.0.0. The nine original agents and the four added in 3.0 are MIT. The seven added in 2.1 are Apache-2.0, because they adapt Apache-2.0 text from Anthropic's anthropics/skills, and Artifact Creator is Apache-2.0 too. Each package's `LICENSE` says which. The skill is Apache-2.0. **Requires** Sophon 2.2.0 or later.
+- **License:** © 2026 Buildersoft LLC. The licences are unchanged by 3.0.0 and 3.1.0. The nine original agents and the four added in 3.0 are MIT. The seven added in 2.1 are Apache-2.0, because they adapt Apache-2.0 text from Anthropic's anthropics/skills, and Artifact Creator is Apache-2.0 too. Each package's `LICENSE` says which. The skill is Apache-2.0. **Requires** Sophon 2.2.0 or later.
 - **Credits** are acknowledgements: each README lists one credit line per upstream project its agent's text draws on (section 15). All 3.0 text is written in our own words.
 - **Built on Sophon's own tools**, not on this repository's integration skills: fs.read, fs.write, code.git, os.execute, plan.propose, todo.write, info.request, agent.delegate and the rest of the coding tools, plus craft.read from the optional skill.
 - **Claude Code analogues:**
@@ -83,7 +87,7 @@ The seven readers (researcher, software-architect, code-reviewer, security-revie
 - **Bound and trusted.** Run `sophon` in the repository so the session is bound, then `/trust` the folder. Trusted turns load the project instructions (AGENTS.md or CLAUDE.md) and a "Git state" block, which the agents use instead of a status call.
 - **Unbound.** Paths are host-wide, nothing can be rewound and AGENTS.md is not loaded. The agents read, analyse and plan, say once that running `sophon` in the project folder binds the session, and edit or run commands only if you ask again after that.
 - **Pick an agent yourself.** The router never picks a package agent on its own. Use `/agent lead-developer` in a chat, or start one with `sophon chat --agent lead-developer`.
-- **Shells.** On Windows, os.execute runs cmd (preferred for git and gh) or Windows PowerShell 5.1, never bash. On macOS and Linux it runs bash or sh. Nothing runs in the background, so the agents never start servers or watchers.
+- **Shells.** On Windows, os.execute runs cmd (preferred for git and gh) or Windows PowerShell 5.1, never bash. On macOS and Linux it runs bash or sh. Nothing runs in the background, so the agents never start servers or watchers; only a workflow you asked for or a heartbeat you turned on runs later.
 
 ## 4. Install order
 
@@ -123,7 +127,9 @@ A missing companion is not fatal. The lead runs a stand-in (its own rules plus a
 
 ## 5. Settings a package cannot carry
 
-A package can set only `defaults.subAgents` (applied on the first install) and model routing (`inherit` here). It cannot carry a delegation allow list, standing approvals, model pins or effort.
+A package can set only `defaults.subAgents` (applied on the first install), model routing (`inherit` here) and, for the three heartbeat agents, `defaults.heartbeat` (applied only at install; an update keeps your heartbeat settings). It cannot carry a delegation allow list, standing approvals, model pins or effort.
+
+- **Upgraders from 3.0.0.** 3.1.0 is a minor version and keeps the 3.0.0 pins and `requires`, so it installs without a review hold. The exceptions are Release Engineer, Security Reviewer and Product Manager: their `requires.tools` adds the tools their HEARTBEAT.md declares, so their update waits for one review. Their installed heartbeat keeps Sophon's defaults (every 30 minutes, light context off): set 1,440 minutes and light context before you turn it on.
 
 - **Upgraders from 2.x.**
   - 3.0.0 is a major version, so Sophon never applies it unattended. Take it yourself, one agent at a time: `sophon agents update <id>`.
@@ -157,10 +163,12 @@ sophon agents models agent-engineer --effort high
 | fs.write, the edit tools, fs.move, fs.copy, fs.delete, fs.create_directory (bound edits always ask) | code.git diff and blame (Medium) | fs.read, fs.list, fs.find, fs.search, fs.info |
 | os.execute (Critical; never remembered for a package agent) | agent.delegate (Medium; at the root, covered by allowed Medium-risk calls for the session) | code.git status, log, branch list, remote, stash list |
 | every code.git write (Medium) | | web.search, web.scrape, browser.screenshot, canvas.render (Low) |
-| http.request, browser.act, memory.forget (Medium) | | todo.write, memory.search, memory.write, tools.search, tools.load, agent.list, session.history, datetime.now, os.info, diff, craft.topics, craft.read |
+| http.request, browser.act, memory.forget (Medium) | | todo.write, memory.search, memory.write, memory.list, tools.search, tools.load, agent.list, session.history, datetime.now, os.info, diff, craft.topics, craft.read |
+| workflow.create, workflow.edit (High; Lead Developer, Release Engineer and Agent Engineer, only when you ask for a workflow) | | workflow.trigger, workflow.pause, workflow.resume, workflow.clone, document.upload (Low); workflow.list, workflow.describe, document.search, document.read (None) |
 | plan.propose raises the plan card | | info.request is a question, not a card |
 
 - **Inside a sub-agent,** every Medium-or-higher call raises a card for you, whatever the session allows.
+- **Workflows.** workflow.trigger raises no card, so a workflow's trial run is part of the "Workflow" question you answer before workflow.create: only [Create and run once] runs it. The workflow and document tools load on demand with tools.load.
 - **Per plan task:** the files it edits + 1 failing-check run + 1 plan tick + 1 verify-and-commit command.
 - **Per plan:** about 4 more (the plan file, the branch, the PR body file, push + PR). A design note adds one (its save).
 - **Example:** a medium 4-task plan touching about 3 files per task raises about 4 × 6 + 4 = **28 cards**.
@@ -271,7 +279,7 @@ Co-Authored-By: Sophon <noreply@buildersoft.io>
 
   Keep local becomes the recommended first option when something is unverified, there is no remote, or the remote is not GitHub. A non-GitHub remote turns option 1 into "Push branch". No answer means Keep local.
 - **Discard is not on the menu.** When you ask for it, the agent lists what would be lost (the branch, its commits, the committed plan file), asks once more, requires a clean tree and only then deletes the branch.
-- **Lesson** (lead, at Medium and above, or when you ask): at most one lesson, asked as "Lesson" in the same info.request as "Git", in the cheapest form that stops a repeat: a check the project runs, else one AGENTS.md line, else a memory note for a preference of yours. It is saved only on a yes, as its own commit before any push.
+- **Lesson** (lead, at Medium and above, or when you ask): at most one lesson, asked as "Lesson" in the same info.request as "Git", in the cheapest form that stops a repeat: a check the project runs, else one AGENTS.md line (a preference of yours is already stored in memory when you state it). It is saved only on a yes, as its own commit before any push.
 - **PR body.** Summary, Changes, Test plan and the plan path, with this footer as the last line:
 
 ```
@@ -344,6 +352,14 @@ The agents read the project instructions as trusted conventions, and they sugges
 ## 12. Known limits
 
 - **No background agents.** Sub-agents are blocking, at most 5 per call and one level deep. Nothing resumes an agent after it ends its turn, so every fix round starts a fresh child.
+- **Memory is per user, across projects.** An entry in the user scope is recalled for you by every agent in every project, so entries name the repository as a `[[wikilink]]`; agent-scope observations stay with the agent that wrote them. Dashboard → Memory lists every entry, draws the graph and deletes; `memory.forget` deletes from chat (a card). Sophon injects its own graph guidance only with `memory.link`, which memory v3 removes, so the agents carry the wikilink rule themselves. Delegated children store nothing and return `Remember:` lines, which the lead stores only when they restate your words or a result it verified; a plan step stores its own facts.
+- **Heartbeats** (Release Engineer, Security Reviewer, Product Manager) are off until you turn them on in the Heartbeat tab.
+  - A heartbeat runs as its own user, `heartbeat:<agentId>`, so it cannot read your chat memory or your documents. Its watch list is the `## Watch list` section of HEARTBEAT.md: the agent gives you the exact line when you agree to a watch, and you add it in the Heartbeat tab.
+  - Editing HEARTBEAT.md pauses marketplace updates of that agent until you review them, and taking an update replaces HEARTBEAT.md with the shipped file and its empty Watch list: copy your lines first and add them back after.
+  - The package's `defaults.heartbeat` (one run a day, isolated session, light context, quiet runs archived) applies only at install; an update never changes heartbeat settings.
+  - A package heartbeat runs only None- and Low-risk calls with nobody present, so it never uses message.send: its reply is the alert, and notify-on-action pushes the first 120 characters. Leave the heartbeat's automatic approval switch off and notify-on-action on.
+  - While a heartbeat is on, any update that changes SOUL.md, TOOLS.md or HEARTBEAT.md waits for your review.
+- **Workflows** are created only when you ask, by Lead Developer, Release Engineer and Agent Engineer, and need the ManageWorkflows permission (the Operator or Admin role). No workflow node runs an agent, and schedules and cron jobs stay out of reach for every agent.
 - **Children share the workspace.** There are no worktrees for sub-agents, so parallel implementers take disjoint files only, and a working-tree review must run before the task is committed.
 - **Screenshots and renders are invisible to the model.** browser.screenshot and canvas.render show you an image, but the agent receives only "Screenshot taken". Design agents measure the DOM instead, never describe a render, and ask you what looks off.
 - **The look is yours to pick.** When the project has no design system of its own, the design agents ask once, header "Design": [Sophon design default (Recommended)], [Plain standard] or [Direction round]. Nothing from an option reaches a project file before you pick, no answer applies nothing, and "just build it" does not remove this question. A delegated design agent with no design source returns its options as text instead of building.
@@ -365,7 +381,7 @@ The agents read the project instructions as trusted conventions, and they sugges
 
 ## 13. Maintainers: build, test and publish
 
-**Sources.** `agents/<id>/` holds only the 5 package files. Each `SOUL.md` is generated, and so is the `README.md` of every development agent: never edit them by hand. `build/Compose-AgentSouls.ps1` composes the READMEs after the SOULs, from `readmes/<id>.md` and the shared `fragments/readme/<NN-id>.md` blocks (`{{> readme/<NN-id>}}`; a source includes only fragments of its own kind). Besides the family values a README source may use `{{= FamilyVersion}}`, `{{= Id}}`, `{{= DisplayName}}`, `{{= License}}`, `{{= SoulTokens}}` and `{{= SoulTokensDelta}}` (composed SOUL bytes / 3.8, and the growth against the 2.1.0 baseline, each to the nearest hundred); a hand-written figure (a number, optionally with a k suffix, up to three words before "tokens", as in "4,300 tokens", "about 4,300 more tokens" or "8k tokens") is a compose error. A line `{{# roster}}` becomes the roster table (rows from `RosterOrder` and each agent's `Summary`, `Changes` and `Commits`, Delegates from `SubAgents`, the agent's own row in bold) and `{{# credits}}` its credit lines and licence sentence. `-Check` reports README drift like SOUL drift. The video family has no `readmes/` folder, so its README stays hand-written.
+**Sources.** `agents/<id>/` holds only the 5 package files, 6 for an agent with `Heartbeat = $true` (its hand-written `HEARTBEAT.md`). Each `SOUL.md` is generated, and so is the `README.md` of every development agent: never edit them by hand. `build/Compose-AgentSouls.ps1` composes the READMEs after the SOULs, from `readmes/<id>.md` and the shared `fragments/readme/<NN-id>.md` blocks (`{{> readme/<NN-id>}}`; a source includes only fragments of its own kind). Besides the family values a README source may use `{{= FamilyVersion}}`, `{{= Id}}`, `{{= DisplayName}}`, `{{= License}}`, `{{= SoulTokens}}` and `{{= SoulTokensDelta}}` (composed SOUL bytes / 3.8, and the growth against the 2.1.0 baseline, each to the nearest hundred); a hand-written figure (a number, optionally with a k suffix, up to three words before "tokens", as in "4,300 tokens", "about 4,300 more tokens" or "8k tokens") is a compose error. A line `{{# roster}}` becomes the roster table (rows from `RosterOrder` and each agent's `Summary`, `Changes` and `Commits`, Delegates from `SubAgents`, the agent's own row in bold) and `{{# credits}}` its credit lines and licence sentence. `-Check` reports README drift like SOUL drift. The video family has no `readmes/` folder, so its README stays hand-written.
 
 Each agent's `LICENSE` must be byte-identical to its canonical source: the root `LICENSE` for MIT,
 and `build/licenses/Apache-2.0.txt` for Apache-2.0. The roster can override the family license,
@@ -380,10 +396,11 @@ build/agent-src/
                               PR footer, plan folder), AllowedHosts, SkillPolicy, FragmentCaps, Method,
                               RosterOrder and the roster-table cells
   souls/<id>.md               role text + include lines ({{> soul/<NN-id>}})
-  fragments/soul/<NN-id>.md   37 shared fragments, at most 4,096 bytes each
+  fragments/soul/<NN-id>.md   40 shared fragments, at most 4,096 bytes each
   readmes/<id>.md             README source per development agent ({{> readme/<NN-id>}}, {{# roster}}, {{# credits}})
   fragments/readme/<NN-id>.md shared README blocks
   families/video/             the video family: family.psd1, souls/, fragments/soul/
+  families/science/           the science family: family.psd1, souls/, fragments/soul/
   catalog/sophon-tools.psd1   real Sophon tool names (pinned to sophon a431e1a64, v2.2.2); RemovedInV3, the 2.2 tools
                               Sophon v3 drops, fail the lint (LINT-V3) and the pin check (TOOLS-PIN-V3) wherever named
   catalog/scan-rules.psd1     the marketplace and runtime scanner rules the preflight replays
@@ -401,17 +418,19 @@ build/Build-AgentPackages.ps1 [-RepoRoot] [-OutputDir] [-Agents] [-ValidateOnly]
 tests/agents/                 Test-AgentPackages.ps1 (A-N), Compare-AgentSouls.ps1, Compare-SophonDigest.ps1, fixtures/, evals/
 ```
 
-**Fragments.** The development family has 37 shared fragments: the worker and care rules (`01` to `06`), sizing, discovery and the design note (`07`, `07b`, `07c`), plan files, running a plan, the plan card and the save routine (`08a` to `08d`), quality, test first, receiving review and high-miss checks (`09` to `09d`), evidence, test integrity and sources (`10a` to `10d`), git (`11`, `12a`, `12b`), data hygiene (`13`), no delegation (`14`), the STATUS and FINDINGS blocks (`15a`, `15b`), reporting and voice (`16`), the prose check (`17`), the reference-topics fragment (`18`, at most 450 bytes through `FragmentCaps`), and the design fragments (`20` design source, `21` Sophon default, `22` design checks, `23` contrast, `25` browser measure). `Compose-AgentSouls.ps1 -Explain` lists which agents include each one.
+**Fragments.** The development family has 40 shared fragments: the worker and care rules (`01` to `06`), sizing, discovery and the design note (`07`, `07b`, `07c`), plan files, running a plan, the plan card and the save routine (`08a` to `08d`), quality, test first, receiving review and high-miss checks (`09` to `09d`), evidence, test integrity and sources (`10a` to `10d`), git (`11`, `12a`, `12b`), data hygiene (`13`), no delegation (`14`), the STATUS and FINDINGS blocks (`15a`, `15b`), reporting and voice (`16`), the prose check (`17`), the reference-topics fragment (`18`, at most 450 bytes through `FragmentCaps`), memory and the library (`19`, every agent but Artifact Creator), workflows on request (`19b`, Lead Developer, Release Engineer and Agent Engineer), heartbeat runs (`19c`, the three heartbeat agents), and the design fragments (`20` design source, `21` Sophon default, `22` design checks, `23` contrast, `25` browser measure). `Compose-AgentSouls.ps1 -Explain` lists which agents include each one.
 
 **Budgets** (`Test-AgentSources.ps1` section E fails over any of them and prints a headroom table):
-- Composed SOUL, `SoulCap` in `family.psd1` (the 3.0 tiers, option A of the design's byte ledger): lead-developer 62,464 B; the design writers (ui-ux-designer, frontend-developer, design-system-engineer, visual-designer) 51,200 B; the writers (developer, debugger, qa-engineer, e2e-test-engineer, mcp-integration-engineer, technical-writer, release-engineer, agent-engineer) 44,032 B; the readers (software-architect, code-reviewer, security-reviewer, accessibility-reviewer, product-manager, product-owner) 28,672 B; researcher and artifact-creator 22,528 B. The platform limit is 65,536 B. Caps are data: raising one changes the family file and its header comment, never code.
-- Headroom: under 8% of the cap free prints `WARN BUDGET-HEADROOM`; under 5% free is an error only with `-Release` (alias `-StrictHeadroom`, on `Test-AgentSources.ps1` and `Build-AgentPackages.ps1`). Warnings never change the exit code. The table also shows the change against `build/agent-src/catalog/soul-baseline.psd1` (the 2.1.0 sizes). Lead Developer and Software Architect sit only a few bytes above the 5% floor, so any shared-fragment growth that reaches them must be offset in the same change.
+- Composed SOUL, `SoulCap` in `family.psd1` (the 3.1 tiers, raised for the memory protocol): lead-developer 65,536 B, the platform limit, so later lead growth is offset by cuts in the same change; the design writers (ui-ux-designer, frontend-developer, design-system-engineer, visual-designer) 53,248 B; the writers (developer, debugger, qa-engineer, e2e-test-engineer, mcp-integration-engineer, technical-writer, release-engineer, agent-engineer) 46,080 B; the readers (software-architect, code-reviewer, security-reviewer, accessibility-reviewer, product-manager, product-owner) 30,720 B; researcher and artifact-creator 22,528 B. Caps are data: raising one changes the family file and its header comment, never code.
+- Headroom: under 8% of the cap free prints `WARN BUDGET-HEADROOM`; under 5% free is an error only with `-Release` (alias `-StrictHeadroom`, on `Test-AgentSources.ps1` and `Build-AgentPackages.ps1`). Warnings never change the exit code. The table also shows the change against `build/agent-src/catalog/soul-baseline.psd1` (the 2.1.0 sizes). Lead Developer sits about 300 bytes above the 5% floor (301 B at 3.1.0) at the platform limit, so any shared-fragment growth that reaches it must be offset in the same change.
 - Role text: every development agent has a `RoleCap` (the template without include and comment lines; `BUDGET-ROLE`), from the ledger and rounded up to the next 100; `-Release` requires one for every agent once the family sets any.
-- Each fragment at most 4,096 B (or the lower limit `FragmentCaps` sets for its id, `BUDGET-FRAGMENT`), each TOOLS.md at most 2,048 B, each README at most 12 KiB (the lead's 24 KiB).
+- Each fragment at most 4,096 B (or the lower limit `FragmentCaps` sets for its id, `BUDGET-FRAGMENT`), each TOOLS.md and each HEARTBEAT.md at most 2,048 B (`BUDGET-HEARTBEAT`), each README at most 16 KiB (the lead's 27 KiB; `ReadmeCaps`).
 - Every child pays for its whole SOUL, uncached: keep role text terse and cut before you raise a cap again.
 
 **Other source checks.**
-- **Method registry** (section M of `Test-AgentSources.ps1`): the family key `Method` lists the tested rules and the controller/worker split. The development family registers ten rules: five carried by fragments (test-first, receiving-review, test-integrity, run-evidence, discovery-gate) and five carried by role text (root-cause in debugger, premises-first in product-manager, split-never-shrink in product-owner, outward-gate in release-engineer, control-first in agent-engineer). A rule is a whole fragment, or a block from an `Anchor` line to the end of its `| Excuse | Reality |` table. `METHOD-CONTROLLER` keeps controller fragments and terms (agent.delegate, waves, stand-ins, fanning out) out of agents that do not delegate and requires the worker fragments `01-delegated-mode` and `14-no-delegation` (Artifact Creator is exempt); `METHOD-EXCUSES` requires exactly one canonical excuse table (3-6 rows) per rule and none outside a rule; `METHOD-REFERENCE` keeps a skill's tools inside the reference fragment its `SkillPolicy` entry names. The fixtures are `tests/agents/fixtures/method/cases.psd1`.
+- **Method registry** (section M of `Test-AgentSources.ps1`): the family key `Method` lists the tested rules and the controller/worker split. The development family registers eleven rules: six carried by fragments (test-first, receiving-review, test-integrity, run-evidence, discovery-gate, memory-capture) and five carried by role text (root-cause in debugger, premises-first in product-manager, split-never-shrink in product-owner, outward-gate in release-engineer, control-first in agent-engineer). A rule is a whole fragment, or a block from an `Anchor` line to the end of its `| Excuse | Reality |` table. `METHOD-CONTROLLER` keeps controller fragments and terms (agent.delegate, waves, stand-ins, fanning out) out of agents that do not delegate and requires the worker fragments `01-delegated-mode` and `14-no-delegation` (Artifact Creator is exempt); `METHOD-EXCUSES` requires exactly one canonical excuse table (3-6 rows) per rule and none outside a rule; `METHOD-REFERENCE` keeps a skill's tools inside the reference fragment its `SkillPolicy` entry names. The fixtures are `tests/agents/fixtures/method/cases.psd1`.
+- **Per-agent keys.** A roster entry may set `AllowRestrictedMentions` (exact restricted tool names that agent's text may name, merged with the family key; never a pin), as Lead Developer, Release Engineer and Agent Engineer do for the `workflow.*` tools apart from workflow.delete, and `Heartbeat = $true`, which requires `agents/<id>/HEARTBEAT.md` and refuses it for every other agent.
+- **Heartbeat checks** (sections E, F and G): `Test-HeartbeatMd` requires frontmatter with only a `tools:` list (`HB-FRONTMATTER`); 1-6 tools from the catalogue list `HeartbeatTools` or the agent's None- or Low-risk skill tools, nothing denied, restricted, an edit tool or heartbeat core (`HB-TOOLS`); a body that says when to reply `HEARTBEAT_OK` and names only declared or core tools (`HB-BODY`). `MAN-DEFAULTS` requires `defaults.heartbeat` exactly for a Heartbeat agent, with `useIsolatedSession` and `suppressNoop` true and an interval of 60 to 10,080 minutes, and `MAN-REQUIRES` adds the declared tools to `requires.tools`. HEARTBEAT.md is hand-written and goes through the tool lint and the scanner preflight like the SOUL.
 - **Anchors** (section M, `tests/agents/fixtures/anchors/<family>.psd1`): exact strings each composed SOUL or README must carry (runtime strings, STATUS and FINDINGS keys, verdict words, plan header fields, brief keys and mode words, consent words, the question labels the READMEs promise, the trailer and footer), for a set derived from the roster (`all`, `writers`, `readers`, `lead`, with `Except`) or a list of agent ids. `ANCHOR-MISSING`: a listed agent lacks one; to drop one on purpose, move it to `Removed` with a reason and add the row to the design's "Changed on purpose" table. `ANCHOR-GONE`: a `Gone` string (2.x wording 3.0 replaces) is still present once `FamilyVersion` reaches its `Since`. An entry with `Pending = 'M<n>'` (the milestone that rewrites the text) is counted as pending, and under `-Release` a remaining `Pending` fails, so the key is deleted in the commit that rewrites the text.
 - **Lost lines.** `pwsh -NoProfile -File tests/agents/Compare-AgentSouls.ps1 -Base agents-v2.1.0` (read-only; `-Agents`, `-Family`, `-Summary`) composes the base sources of any git ref (`agents-v2.1.0` is the tag of the 2.1.0 baseline, commit `3f052f3`; pass the commit where the tag is missing) in a temporary folder and prints every base SOUL line that no longer occurs in the current SOUL of the same agent, grouped by base source file, with a count per agent. Since M5 most lines are reworded, so the report is reading material and the anchors are the gate.
 - **Sophon digest.** `pwsh -NoProfile -File tests/agents/Compare-SophonDigest.ps1` (read-only, maintainer only, never in CI) reads the value lines of fragment `21-sophon-default` and of topic `design-sophon-default` and checks each colour, size, duration, easing, radius and font value against the shipped Dashboard tokens: `src/Sophon.Dashboard/src/index.css` (the colour roles per theme), `styles/tokens.css` and `styles/motion.css` at sophon `a431e1a64`, read with `git show`. A value the document ties to a token (a role, a type, space or radius step, a motion token, a status, a chart series) must equal that token in that theme; any other must be in the token set of its kind. A colour, font or unit-bearing size or duration the tokens do not carry may instead be found, as a whole value (a whole font name, a number with its unit, a hex not inside a longer one), in `docs/DESIGN-LANGUAGE.md` at sophon-wt v3-main `38c3f7d` or in sophon-website `DESIGN.md` at `4973283`; these two are optional, and one that cannot be read is skipped with a note. Ratios, alpha percentages, font weights and shadow colours are not checked (shadow px values are checked only as a set, not level by level). Exit 0 when every value is found or listed in the explain table inside the script (value, source, reason, and the line context it covers), 1 on any miss or an unreadable token file; without the sibling repository (`-SophonRepo`, default the `sophon` folder beside the main checkout) it prints SKIP and exits 0, which is not a run; `-Require` makes that exit 1, and the release gate uses it and wants the final line `OK: every value found or explained`. The pins are parameters. Run it at M9 and at every family release; a miss in fragment 21 is fixed there (a SOUL change for the four design writers), and a miss in a signed topic goes to the owner. Section M runs it on `tests/agents/fixtures/digest/` only.
@@ -437,7 +456,7 @@ python build/craft-reference/generate.py --check --release ; python tests/skills
 pwsh -NoProfile -File build/craft-reference/Test-CraftSources.ps1
 pwsh -File build/Build-MarketplacePackages.ps1 -ValidateOnly
 pwsh -NoProfile -File tests/agents/evals/Invoke-AgentEvals.ps1 -ValidateOnly -Release
-pwsh -NoProfile -File tests/agents/Compare-AgentSouls.ps1 -Base agents-v2.1.0
+pwsh -NoProfile -File tests/agents/Compare-AgentSouls.ps1 -Base aa12823     # 3.0.0 on main; agents-v3.0.0 once tagged
 pwsh -NoProfile -File tests/agents/Compare-SophonDigest.ps1       # every Sophon-default value found or explained
 git status --porcelain                                            # only intended sources + generated files
 ```
@@ -450,11 +469,12 @@ git status --porcelain                                            # only intende
 - **Before the upload,** the release also needs: the instruction-test sweep on a throwaway Gateway (the ship rule, deferred to this sweep by owner decision 9 of the design); the smoke scenarios by hand, with MX1 to MX3 and the card count for one reviewed task; an install preview of each package the release uploads and of the skill with the injection scan on (a clean verdict, no possible-secret finding, no `expects tool:` line, the pins shown); and the Sophon-default check (`Compare-SophonDigest.ps1`): every value of fragment `21-sophon-default` found in the Dashboard token files, or each miss explained, with the owner's sign-off recorded.
 
 **Versioning.**
-- Major 3 in lockstep across the family (`FamilyMajor`). All 21 development manifests are 3.0.0, Artifact Creator included, because `MAN-VERSION` checks the family major for every roster agent. Minor and patch move per agent.
+- Major 3 in lockstep across the family (`FamilyMajor`). All 21 development manifests are 3.1.0, Artifact Creator included, because `MAN-VERSION` checks the family major for every roster agent. Minor and patch move per agent.
 - A content change bumps every affected agent to a strictly greater SemVer; a shared-fragment change bumps every agent that includes it (`Compose-AgentSouls.ps1 -Explain` lists them).
 - The marketplace refuses a version that is not greater than every version ever uploaded, rejected ones included.
-- Patch releases in 3.0.x keep TOOLS.md pins and `requires` as they are: a change to either stops auto-update, so `requires.skills` and the `craft.read` pin stay fixed for the whole 3.x line.
-- video-producer stays 1.0.0 and byte-identical; craft-reference is 1.0.0. Skill versions follow the skill's own rules: a patch for wording inside existing topics, a minor for an added topic or section, and no removed or renamed topic id.
+- Releases in 3.x keep TOOLS.md pins and `requires` as they are: a change to either stops auto-update, so `requires.skills` and the `craft.read` pin stay fixed for the whole 3.x line. 3.1.0 changes `requires.tools` only for the three heartbeat agents (their declared heartbeat tools), whose update waits for one review.
+- 3.2.0 is reserved for memory v3: `memory.relate` and `memory.entity` join the catalogue and the memory protocol once v3 merges.
+- video-producer is 1.1.0 (its memory line) and the science agents 1.1.0 (their memory lines and Literature Researcher's user-library sources); craft-reference is 1.0.0. Skill versions follow the skill's own rules: a patch for wording inside existing topics, a minor for an added topic or section, and no removed or renamed topic id.
 
 **Licenses.**
 - An agent entry in `family.psd1` may set `License = 'Apache-2.0'`. Without it the agent takes the family default: MIT and the root `LICENSE`.
@@ -474,6 +494,8 @@ git status --porcelain                                            # only intende
 Upload each `.sophon-agent` file from `dist/agents/` on its own; never upload a zip of all of them, and never use `Publish-MarketplacePackages.ps1` for an agent, which stays skills-only. The preview must show no possible-secret finding to acknowledge and a clean moderator flag list. From step 5 until the lead of step 6 is approved, a user can hold 3.0.0 companions under a 2.1.0 lead, which works: a 3.0.0 companion still accepts the 2.x brief. The publish rate limit is a deployment setting (the Marketplace source defaults to 500 uploads an hour for one publisher), so confirm the production value before planning the sitting. Video Producer follows section 14. See also [PUBLISHING.md](PUBLISHING.md#7-skills-that-agents-require).
 
 Prerequisite outside the repo: the `noreply@buildersoft.io` mailbox for the commit trailer.
+
+**Publishing 3.1.0** follows the same order without steps 1 and 3 (no new slug; craft-reference is unchanged): the companions and Artifact Creator first, lead-developer last, then tag `agents-v3.1.0` and commit its `SHA256SUMS`. Before the upload, run the release checklist of the 3.1.0 design (the live pressure sweep with its `-Omit memory-capture` control arm, and the live smoke test).
 
 **Deferred to a later release** (not in 3.0.0): a catalogue drift checker, a full port of the runtime's argument-redaction rules (the CLI covers them now), release reproducibility against published hashes, and the local-install export script.
 
@@ -517,12 +539,13 @@ family):
 | `CreditsSentenceKeys` | the Credits keys `CreditsSentence` speaks for: only an agent carrying one of them must carry the sentence, and any other agent with Credits needs its credits and license sentence; absent means every key (development: `anthropic`, so artifact-creator, with `superpowers` and `humanizer`, has no fixed sentence) | none |
 | `ReadmeCaps` | `@{Lead; Other}` README byte caps | 12,288 and 12,288 |
 | `SkillPolicy` | `Skills` (name and `MinVersion`) and `ExtraRequiredTools` | `ffmpeg-video` 1.0.0; document.upload, media.image, media.video, music.generate, video.generate |
-| `AllowRestrictedMentions` | restricted tools the text may name (never pin) | `message.send` |
+| `AllowRestrictedMentions` | restricted tools the text may name (never pin); a roster entry may add its own, for that agent alone | `message.send` |
 
 **SkillPolicy** is the only way an agent uses a skill's tools:
 - `requires.skills` must equal the agent's share of `SkillPolicy.Skills` exactly, sorted by name, and
-  comes first in `requires`. `requires.tools` is the sorted union of the built-in pins and
-  `ExtraRequiredTools` and never holds a skill tool (the installer would report it missing until the
+  comes first in `requires`. `requires.tools` is the sorted union of the built-in pins,
+  `ExtraRequiredTools` and the tools a HEARTBEAT.md frontmatter declares (Sophon's exporter writes them
+  there too), and never holds a skill tool (the installer would report it missing until the
   skill is installed). Each extra must be an allowed tool, not core and not restricted.
 - The tool lint (`LINT-SKILL`) and the pin check (`TOOLS-PIN-UNKNOWN`) are waived only for the
   tools of those skills, read from `skills/<name>/manifest.json`. A restricted pin still fails.
@@ -547,10 +570,12 @@ family):
 `{{= CommitTrailer}}` or `{{= PrFooter}}`, and the `whenToUse` sibling rule only when the roster
 has more than one agent. Video Producer commits nothing and has no sibling, so neither applies.
 
-**The video family.** One agent, Video Producer 1.0.0. It plans and produces short videos with
+**The video family.** One agent, Video Producer 1.1.0. It plans and produces short videos with
 Sophon's media tools and renders them locally with the `ffmpeg-video` skill. Its SOUL is composed
 from `families/video/souls/video-producer.md` and six fragments (`01-media-ground-rules` to
 `06-media-failures`); its TOOLS.md pins six `ffmpeg.*` tools plus image.generate and tts.file.
+It stores only a platform, aspect ratio, voice or music preference the user states and one
+`[[<slug>]] delivered <path>, <platform>, <duration>` fact per delivery, never media contents (1.1.0).
 Install order, requirements and limits are in [its README](../agents/video-producer/README.md);
 the manual evals are in [`tests/agents/evals/video-producer.md`](../tests/agents/evals/video-producer.md);
 the design is [`docs/plans/2026-11-15-ffmpeg-video-design.md`](plans/2026-11-15-ffmpeg-video-design.md).
@@ -559,27 +584,34 @@ the design is [`docs/plans/2026-11-15-ffmpeg-video-design.md`](plans/2026-11-15-
 publish `ffmpeg-video` and get it approved before uploading `video-producer` (see
 [PUBLISHING.md](PUBLISHING.md#7-skills-that-agents-require)).
 
-**The science family.** Four MIT agents at 1.0.0 for computational biomedical questions over
+**The science family.** Four MIT agents at 1.1.0 for computational biomedical questions over
 public literature and public or synthetic data: Science Lead frames the question, asks one plan
 approval (specialists or solo) and assembles a verified evidence bundle; Literature Researcher
 searches and quotes; Scientific Analyst runs bounded descriptive statistics; Scientific Reviewer
 runs `scievidence.verify_bundle` and `scistat.replay` and leaves method suitability to a person.
 Their SOULs are composed from `families/science/souls/` and five fragments (`01-science-ground-rules`
 to `05-science-reporting`); the family has no `Method` key. They use the `science-evidence`,
-`science-literature` and `science-statistics` skills through `SkillPolicy`. Install order: the three
+`science-literature` and `science-statistics` skills through `SkillPolicy`. Evidence, claims, quotes, numbers
+and data never go in memory: an agent stores only a working preference the user states and, at the root, one
+`[[<question slug>]] bundle <path>, status <status>` fact per saved bundle; a delegated agent stores nothing.
+Literature Researcher may read a paper the user supplies from the document library as a source with provider
+`user library` (1.1.0, pending the science owner's review). Science has no heartbeat until the live evaluation
+passes. Install order: the three
 skills, approved, before any agent; only `science-lead` delegates (depth 1), and its delegation allow
 list must name `literature-researcher`, `scientific-analyst` and `scientific-reviewer`. Anchors are
 in `tests/agents/fixtures/anchors/science.psd1` and the written scenarios are ACC-33 to ACC-36. The
 agent text is checked statically only, so the family is **not published until the live evaluation
 passes**. Design: [`docs/plans/2026-11-26-sophon-science-design.md`](plans/2026-11-26-sophon-science-design.md).
 
-**Regression gate.** video-producer must stay byte-identical through every development-family
-change: its package hash in `dist/agents/SHA256SUMS` equals the 2.1.0 baseline
-(`tests/agents/fixtures/baseline/SHA256SUMS-2.1.0`, hash starting `96bcd4d8`). A change to the
+**Regression gate.** A development-family change must leave the video and science packages
+byte-identical: their hashes in `dist/agents/SHA256SUMS` stay as the last build of their own release.
+video-producer kept the 2.1.0 baseline (`tests/agents/fixtures/baseline/SHA256SUMS-2.1.0`, hash
+starting `96bcd4d8`) up to 1.0.0; 1.1.0 changes it on purpose (fragment `01-media-ground-rules`), and its
+1.1.0 hash is the new baseline. A change to the
 multi-family tooling alone must leave every package byte-identical: compare `dist/agents/SHA256SUMS`
 before and after, and `Compose-AgentSouls.ps1 -Check` must show no drift. A change to development
 text is guarded by the anchors (`ANCHOR-MISSING`, `ANCHOR-GONE`), with the lost-lines report read
-against `agents-v2.1.0`.
+against the previous release (`aa12823`, 3.0.0, for 3.1.0) and its "Changed on purpose" rows.
 
 ## 15. Credits
 

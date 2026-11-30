@@ -173,6 +173,23 @@
     @{ Text = 'header "Direction"'; In = @('ui-ux-designer') }
     @{ Text = 'header "DESIGN.md"'; In = @('design-system-engineer', 'ui-ux-designer') }
     @{ Text = '`Look: <design source>`'; In = @('frontend-developer') }
+    # 3.1 memory and the library (19-memory, 15a-status-block, 13-data-hygiene)
+    @{ Text = '## Untrusted content and secrets'; In = 'all' }
+    @{ Text = '## Memory and the library'; In = 'all'; Except = @('artifact-creator') }
+    @{ Text = 'Remember: <one fact for the parent to store>'; In = 'all'; Except = @('artifact-creator') }
+    @{ Text = 'supersedes "<mem_ id>"'; In = 'all'; Except = @('artifact-creator') }
+    @{ Text = 'review by <date + 90 days>'; In = @('accessibility-reviewer', 'security-reviewer') }
+    @{ Text = 'Dashboard → Memory'; In = 'all'; File = 'README' }
+    # 3.1 workflows on request (19b-workflows; per-agent AllowRestrictedMentions) and heartbeats (19c-heartbeat, HEARTBEAT.md)
+    @{ Text = '## Workflows on request'; In = @('agent-engineer', 'lead-developer', 'release-engineer') }
+    @{ Text = 'info.request "Workflow": [Create and run once (Recommended)] [Create only] [Change something] [Stop]'; In = @('agent-engineer', 'lead-developer', 'release-engineer') }
+    @{ Text = 'hangs only off the "approved" edge of an approval.human_approval node'; In = @('agent-engineer', 'lead-developer', 'release-engineer') }
+    @{ Text = 'follows only an approval step''s "approved" edge'; In = @('agent-engineer', 'lead-developer', 'release-engineer'); File = 'README' }
+    @{ Text = '## Workflows on request'; In = @('agent-engineer', 'lead-developer', 'release-engineer'); File = 'README' }
+    @{ Text = 'Run the periodic heartbeat checklist'; In = @('product-manager', 'release-engineer', 'security-reviewer') }
+    @{ Text = 'reply exactly HEARTBEAT_OK'; In = @('product-manager', 'release-engineer', 'security-reviewer') }
+    @{ Text = '## Heartbeat'; In = @('product-manager', 'release-engineer', 'security-reviewer'); File = 'README' }
+    @{ Text = 'automatic approval switch off'; In = @('product-manager', 'release-engineer', 'security-reviewer'); File = 'README' }
   )
   Removed = @(
     @{ Text = 'MODE is gate, regression, write-tests, strategy, gaps or ui.'; Why = 'qa-engineer gains the perf and probe modes in 3.0; every 2.1.0 mode word stays, and the new list is anchored instead' }
@@ -212,5 +229,8 @@
     @{ Text = '10 agents in 5 calls'; File = 'README'; Since = '3.0.0'; Why = 'the 3.0 lead caps replace it' }
     @{ Text = 'a plan of at most 25 lines'; File = 'README'; Since = '3.0.0'; Why = 'the 3.0 plan format replaces it' }
     @{ Text = 'What''s new in 2.0.0'; File = 'README'; Since = '3.0.0'; Why = 'the 3.0 upgrade notes replace it' }
+    @{ Text = '## Untrusted content, memory and secrets'; File = 'SOUL'; Since = '3.1.0'; Why = 'fragment 13 loses its memory line and becomes Untrusted content and secrets; 19-memory holds recall and capture' }
+    @{ Text = 'memory.search only when the request refers to'; File = 'SOUL'; Since = '3.1.0'; Why = '19-memory replaces it: recall before re-deciding, and capture as it happens' }
+    @{ Text = 'No file writes and no memory.write'; File = 'SOUL'; Since = '3.1.0'; Why = 'the researcher records under Memory and the library at the root; delegated, it returns Remember: lines' }
   )
 }

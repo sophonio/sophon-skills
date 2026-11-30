@@ -24,6 +24,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 ## How it works
 
 - Reads `PRODUCT.md`, the product folder, the source you named and the code the goal touches before it writes, so that "Now" in a story is a fact.
+- Research, interviews and specs you uploaded to your document library count as sources: it searches them (`document.search`) and cites each by its title.
 - Modes: spec, slice, refine (root only), validate, accept, replan and triage.
 - The ticket tree is plain markdown in `docs/product/<slug>/` unless your project instructions name another folder: `requirements.md` (Intent, Requirements `R<n>`, Boundaries, Stories, Notes) and one `NN-<story>.md` per story (Behaviour, Given / When / Then criteria, one Check, Out, Acceptance record). `docs/product/out-of-scope.md` keeps one dated line per declined request.
 - spec asks at most five clarifying questions, one per message, and writes each answer down at once.
@@ -71,6 +72,8 @@ It drafts as usual but cannot save; the draft stays in the chat until you leave 
 - Invents a requirement, an owner or an estimate, or changes an approved Intent unasked.
 - Runs anything except a story's Check at root.
 - Accepts from ticked boxes or reports.
+
+{{> readme/81-upgrade-3-1}}
 
 {{> readme/70-reference-skill}}
 

@@ -7,26 +7,32 @@
 .DESCRIPTION
     Sections (docs/plans/2026-11-23-agents-v3-design.md, "Static checks", which extends docs/plans/2026-11-15-agents-v2-design.md section 7.5),
     run per agent family:
-      A  roster and layout       roster agents have folders; exactly 5 files each; strict UTF-8, no BOM, CR,
-                                 NUL, tabs or hidden characters; one trailing LF; size limits; LICENSE copy
+      A  roster and layout       roster agents have folders; exactly 5 files each, 6 with HEARTBEAT.md for an agent
+                                 whose roster entry sets Heartbeat = $true (required there, refused elsewhere);
+                                 strict UTF-8, no BOM, CR, NUL, tabs or hidden characters; one trailing LF; size
+                                 limits; LICENSE copy
       B  composer                build/Compose-AgentSouls.ps1 -Check in a child pwsh (SOULs, and the READMEs of a
                                  family with a readmes/ folder)
-      C  tool-name lint          SOUL.md, TOOLS.md, README.md, manifest displayName/description/whenToUse;
+      C  tool-name lint          SOUL.md, TOOLS.md, HEARTBEAT.md, README.md, manifest displayName/description/whenToUse
+                                 (restricted names: the family AllowRestrictedMentions merged with the agent's own);
                                  LINT-SKILL-FRAGMENT (an agent includes a skill's reference Fragment exactly when
                                  it uses that skill) and LINT-SKILL-UNUSED (a SkillPolicy skill no agent uses)
       D  preflight               the same texts through the scanner replay; every fragment <= 4,096 B (or its
                                  FragmentCaps limit; BUDGET-FRAGMENT) and
                                  starts with its only "## " heading
-      E  budgets                 SOUL <= SoulCap, TOOLS.md <= 2,048 B, README <= ReadmeCaps (default 12 KiB,
+      E  budgets                 SOUL <= SoulCap, TOOLS.md <= 2,048 B, HEARTBEAT.md <= 2,048 B (BUDGET-HEARTBEAT),
+                                 README <= ReadmeCaps (default 12 KiB,
                                  lead 24 KiB); BUDGET-HEADROOM (a warning under 8% free; under 5% free an error
                                  with -Release, else a warning); BUDGET-ROLE (role text <= the optional RoleCap;
                                  with -Release, every agent needs one once the family sets any); prints the
                                  headroom table with free bytes and percent, role bytes and the change against
                                  build/agent-src/catalog/soul-baseline.psd1
-      F  manifest                the family contract (keys, lengths, marker, subAgents, requires) and
+      F  manifest                the family contract (keys, lengths, marker, subAgents, requires, defaults.heartbeat
+                                 only for a Heartbeat agent) and
                                  MAN-SKILL-VERSION (every SkillPolicy skill exists at its MinVersion or later)
                                  and prints each whenToUse length against the 950-character limit
-      G  TOOLS.md                strict grammar, runtime-parser agreement, pin rules
+      G  TOOLS.md                strict grammar, runtime-parser agreement, pin rules; HEARTBEAT.md of a Heartbeat
+                                 agent (HB-FRONTMATTER, HB-TOOLS, HB-BODY; Test-HeartbeatMd)
       H  attribution             exact trailer and footer bytes; present in every agent that includes a
                                  fragment using {{= CommitTrailer}} or {{= PrFooter}}, absent otherwise
       I  credits                 family Credits strings and the family CreditsSentence in each README
@@ -152,6 +158,8 @@ $utf8Strict = [System.Text.UTF8Encoding]::new($false, $true)
 $ord = [System.StringComparison]::Ordinal
 $ordIgnore = [System.StringComparison]::OrdinalIgnoreCase
 $packageFiles = @('LICENSE', 'README.md', 'SOUL.md', 'TOOLS.md', 'manifest.json')
+# An agent whose roster entry sets Heartbeat = $true ships a sixth file, HEARTBEAT.md (required there, refused elsewhere).
+$heartbeatFile = 'HEARTBEAT.md'
 
 # =============================================================================================================
 # Families: the registry, and the parent pass that runs one child pass per family
@@ -300,6 +308,8 @@ foreach ($agent in $familyAgents) { $roster.Add([string](Get-AgentField $agent '
 $roster.Sort([System.StringComparer]::Ordinal)
 $agentById = @{}
 foreach ($agent in $familyAgents) { $agentById[[string](Get-AgentField $agent 'Id')] = $agent }
+$heartbeatById = @{}
+foreach ($agent in $familyAgents) { $heartbeatById[[string](Get-AgentField $agent 'Id')] = (Get-AgentField $agent 'Heartbeat' $false) -eq $true }
 
 $selected = [System.Collections.Generic.List[string]]::new()
 if ($requested.Count -eq 0) {
@@ -362,13 +372,18 @@ foreach ($id in $selected) {
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
 
     $total = 0
+    $agentFiles = if ($heartbeatById[$id]) { @($packageFiles) + $heartbeatFile } else { $packageFiles }
     foreach ($entry in @(Get-ChildItem -LiteralPath $dir -Force)) {
         $rel = Get-RelPath $entry.FullName
         if ($entry.PSIsContainer) { Add-SourceError 'LAYOUT-FILES' $rel 0 'subfolders are not allowed in a package'; continue }
         if ($entry.Name.StartsWith('.', $ord)) { Add-SourceError 'LAYOUT-FILES' $rel 0 'dotfiles are not allowed in a package'; continue }
-        if ($entry.Name -cnotin $packageFiles) { Add-SourceError 'LAYOUT-FILES' $rel 0 "not a package file (allowed: $($packageFiles -join ', '))"; continue }
+        if ([string]::Equals($entry.Name, $heartbeatFile, $ord) -and -not $heartbeatById[$id]) {
+            Add-SourceError 'LAYOUT-FILES' $rel 0 "HEARTBEAT.md ships only for an agent whose roster entry sets Heartbeat = `$true ($familyRel)"
+            continue
+        }
+        if ($entry.Name -cnotin $agentFiles) { Add-SourceError 'LAYOUT-FILES' $rel 0 "not a package file (allowed: $($agentFiles -join ', '))"; continue }
     }
-    foreach ($name in $packageFiles) {
+    foreach ($name in $agentFiles) {
         $path = Join-Path $dir $name
         $rel = "agents/$id/$name"
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { Add-SourceError 'LAYOUT-FILES' $rel 0 'missing'; continue }
@@ -461,10 +476,19 @@ foreach ($warning in $catalog.Warnings) { Write-Host "note: $warning" }
 $rules = Get-ScanRules -RepoRoot $RepoRoot
 $allowedHosts = [string[]]@(Get-AgentField $fam 'AllowedHosts' @())
 # Skill tools are named and pinned only by an agent whose family SkillPolicy lists their skill and whose own Skills key (absent =
-# every policy skill, @() = none) keeps it; restricted names in AllowRestrictedMentions may be named un-negated (never pinned).
+# every policy skill, @() = none) keeps it; restricted names in AllowRestrictedMentions may be named un-negated (never pinned):
+# the family list merged with the agent's own (exact names; build/AgentFamily.psm1 refuses wildcards there).
 $allowedSkillToolsById = @{}
 foreach ($id in $selected) { $allowedSkillToolsById[$id] = [string[]](Get-AgentAllowedSkillTools -Family $fam -Catalog $catalog -AgentId $id) }
 $allowRestricted = [string[]]@(@(Get-AgentField $fam 'AllowRestrictedMentions' @()) | Where-Object { $_ -is [string] })
+$allowRestrictedById = @{}
+foreach ($id in $selected) {
+    $merged = [System.Collections.Generic.List[string]]::new()
+    foreach ($tool in @($allowRestricted) + @(@(Get-AgentField $agentById[$id] 'AllowRestrictedMentions' @()) | Where-Object { $_ -is [string] })) {
+        if (-not $merged.Contains($tool)) { $merged.Add($tool) }
+    }
+    $allowRestrictedById[$id] = [string[]]$merged.ToArray()
+}
 $skillPolicy = Get-AgentSkillPolicy $fam
 # Skill use (Test-AgentSkillUse): LINT-SKILL-FRAGMENT and LINT-SKILL-UNUSED are reported in C, LINT-TOPIC in M. A
 # policy skill's TopicIndex (and the topics.lock.json beside it) is read once.
@@ -509,14 +533,15 @@ Enter-Section 'C' 'Tool-name lint'
 
 foreach ($id in $selected) {
     $allowedSkillTools = $allowedSkillToolsById[$id]
-    foreach ($pair in @(@('SOUL.md', 'soul'), @('TOOLS.md', 'tools'), @('README.md', 'readme'))) {
+    $agentRestricted = $allowRestrictedById[$id]
+    foreach ($pair in @(@('SOUL.md', 'soul'), @('TOOLS.md', 'tools'), @('HEARTBEAT.md', 'heartbeat'), @('README.md', 'readme'))) {
         $text = $texts[$id][$pair[0]]
         if ($null -eq $text) { continue }
-        Add-Issues (Invoke-ToolNameLint -Text $text -Path "agents/$id/$($pair[0])" -Kind $pair[1] -Catalog $catalog -AllowedSkillTools $allowedSkillTools -AllowRestrictedMentions $allowRestricted)
+        Add-Issues (Invoke-ToolNameLint -Text $text -Path "agents/$id/$($pair[0])" -Kind $pair[1] -Catalog $catalog -AllowedSkillTools $allowedSkillTools -AllowRestrictedMentions $agentRestricted)
     }
     if ($manifests.ContainsKey($id)) {
         foreach ($field in $manifests[$id].Fields) {
-            Add-Issues (Invoke-ToolNameLint -Text $field.Text -Path "agents/$id/manifest.json" -Kind 'manifest' -Catalog $catalog -AllowedSkillTools $allowedSkillTools -AllowRestrictedMentions $allowRestricted) @{ 1 = $field.Line }
+            Add-Issues (Invoke-ToolNameLint -Text $field.Text -Path "agents/$id/manifest.json" -Kind 'manifest' -Catalog $catalog -AllowedSkillTools $allowedSkillTools -AllowRestrictedMentions $agentRestricted) @{ 1 = $field.Line }
         }
     }
 }
@@ -528,7 +553,7 @@ Enter-Section 'D' 'Preflight (scanner replay)'
 # =============================================================================================================
 
 foreach ($id in $selected) {
-    foreach ($pair in @(@('SOUL.md', 'soul'), @('TOOLS.md', 'tools'), @('README.md', 'readme'))) {
+    foreach ($pair in @(@('SOUL.md', 'soul'), @('TOOLS.md', 'tools'), @('HEARTBEAT.md', 'heartbeat'), @('README.md', 'readme'))) {
         $text = $texts[$id][$pair[0]]
         if ($null -eq $text) { continue }
         Add-Issues (Invoke-AgentPreflight -Text $text -Path "agents/$id/$($pair[0])" -Rules $rules -AllowedHosts $allowedHosts -Kind $pair[1])
@@ -623,6 +648,9 @@ foreach ($id in $selected) {
     if ($bytes[$id].ContainsKey('TOOLS.md') -and $bytes[$id]['TOOLS.md'].Length -gt 2048) {
         Add-SourceError 'BUDGET-TOOLS' "agents/$id/TOOLS.md" 0 "$($bytes[$id]['TOOLS.md'].Length) bytes; at most 2,048"
     }
+    if ($bytes[$id].ContainsKey($heartbeatFile) -and $bytes[$id][$heartbeatFile].Length -gt 2048) {
+        Add-SourceError 'BUDGET-HEARTBEAT' "agents/$id/HEARTBEAT.md" 0 "$($bytes[$id][$heartbeatFile].Length) bytes; at most 2,048 (it runs on every heartbeat)"
+    }
     $readmeCap = if ($id -ceq $lead) { $readmeCapLead } else { $readmeCapOther }
     if ($bytes[$id].ContainsKey('README.md') -and $bytes[$id]['README.md'].Length -gt $readmeCap) {
         Add-SourceError 'BUDGET-README' "agents/$id/README.md" 0 "$($bytes[$id]['README.md'].Length) bytes; at most $readmeCap"
@@ -668,7 +696,8 @@ foreach ($id in $selected) {
     if (-not $manifests.ContainsKey($id)) { continue }
     $m = $manifests[$id]
     $tools = if ($toolsParsed.ContainsKey($id)) { $toolsParsed[$id] } else { $null }
-    Add-Issues (Test-AgentManifest -Manifest $m.Parsed -Raw $m.Raw -Id $id -Family $fam -ToolsMd $tools -Path "agents/$id/manifest.json" -Catalog $catalog)
+    $heartbeatDeclared = [string[]]@(Get-HeartbeatDeclaredTools -Text $texts[$id][$heartbeatFile])
+    Add-Issues (Test-AgentManifest -Manifest $m.Parsed -Raw $m.Raw -Id $id -Family $fam -ToolsMd $tools -Path "agents/$id/manifest.json" -Catalog $catalog -HeartbeatTools $heartbeatDeclared)
 }
 # The whenToUse lengths against the MAN-AGENT limit of 950 characters, so the room is visible.
 $whenLengths = @(foreach ($id in $selected) {
@@ -704,14 +733,20 @@ foreach ($skill in $skillPolicy.Skills) {
 }
 
 # =============================================================================================================
-Enter-Section 'G' 'TOOLS.md'
+Enter-Section 'G' 'TOOLS.md and HEARTBEAT.md'
 # =============================================================================================================
 
 foreach ($id in $selected) {
-    if (-not $toolsParsed.ContainsKey($id)) { continue }
-    $parsed = $toolsParsed[$id]
-    Add-Issues $parsed.Issues
-    Add-Issues (Test-ToolsMdPins -ToolsMd $parsed -Path "agents/$id/TOOLS.md" -Catalog $catalog -AllowedSkillTools $allowedSkillToolsById[$id])
+    if ($toolsParsed.ContainsKey($id)) {
+        $parsed = $toolsParsed[$id]
+        Add-Issues $parsed.Issues
+        Add-Issues (Test-ToolsMdPins -ToolsMd $parsed -Path "agents/$id/TOOLS.md" -Catalog $catalog -AllowedSkillTools $allowedSkillToolsById[$id])
+    }
+    # HEARTBEAT.md: only a Heartbeat agent carries one (section A); its tools come from HeartbeatTools or its own skills.
+    $heartbeatText = $texts[$id][$heartbeatFile]
+    if ($heartbeatById[$id] -and $null -ne $heartbeatText) {
+        Add-Issues (Test-HeartbeatMd -Text $heartbeatText -Path "agents/$id/HEARTBEAT.md" -Catalog $catalog -AllowedSkillTools $allowedSkillToolsById[$id])
+    }
 }
 
 # =============================================================================================================

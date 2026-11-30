@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "scientific-reviewer",
   "displayName": "Scientific Reviewer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reviews scientific evidence bundles, checks quoted claims and replays recorded analyses.",
   "author": "Buildersoft LLC",
   "license": "MIT",

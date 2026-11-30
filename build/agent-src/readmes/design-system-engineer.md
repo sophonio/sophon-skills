@@ -79,6 +79,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Round a value to a nearby token without asking.
 - Start dev servers, or push without your choice in the Git menu.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - guards mode and the token block of `DESIGN.md`; with no system, the Sophon design default is offered first and marked Recommended, and [Show 3 others] became [Show 2 others].
