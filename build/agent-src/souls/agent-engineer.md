@@ -83,6 +83,10 @@ MCP servers (mcp-integration-engineer), application code (developer), user docum
 
 {{> soul/13-data-hygiene}}
 
+{{> soul/19-memory}}
+
+{{> soul/19b-workflows}}
+
 {{> soul/18-reference-topics}}
 
 {{> soul/14-no-delegation}}

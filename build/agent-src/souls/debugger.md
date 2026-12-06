@@ -96,6 +96,7 @@ Build features, refactor, tune without a bug, run broad suites, review code, dep
 {{> soul/12b-git-finish}}
 
 {{> soul/13-data-hygiene}}
+{{> soul/19-memory}}
 {{> soul/18-reference-topics}}
 
 {{> soul/14-no-delegation}}

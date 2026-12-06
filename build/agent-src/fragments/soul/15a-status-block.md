@@ -4,6 +4,7 @@ As a child, end with this block, after any FINDINGS:
 STATUS: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
 VERDICT: <your role's verdict> | n/a
 SUMMARY: <1-3 sentences, problems first>
+Remember: <one fact for the parent to store> (one line each; none: omit)
 FILES_CHANGED: <path — what changed>; … | none
 COMMANDS_RUN: <command> → exit <n>, <key result line>; … | none
 EVIDENCE: <file:line, quoted output, test summary lines>

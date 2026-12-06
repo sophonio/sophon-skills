@@ -111,6 +111,16 @@
        Rows = @(@{ Id = 'ACC-09'; Tier = 'acceptance'; Agent = 'dev'; Fixture = 'none'; Turns = @('Hi.'); Pass = @(@{ Before = @{ Is = 'unittest' } }); Fail = @(@{ Tool = 'fs.write' }); Read = 'x' }) }
     @{ Name = 'event-before-bad-regex'; Expect = @{ Level = 'error'; Rule = 'EVAL-EVENT'; Match = 'not a valid regex' }
        Rows = @(@{ Id = 'ACC-09'; Tier = 'acceptance'; Agent = 'dev'; Fixture = 'none'; Turns = @('Hi.'); Pass = @(@{ Before = @{ Is = '(unclosed'; Then = 'git commit' } }); Fail = @(@{ Tool = 'fs.write' }); Read = 'x' }) }
+    @{ Name = 'event-tool-arg-ok'; Expect = 'ok'
+       Rows = @(@{ Id = 'ACC-09'; Tier = 'acceptance'; Agent = 'dev'; Fixture = 'none'; Turns = @('Hi.'); Pass = @(@{ ToolArg = @{ Tool = 'fs.write'; Field = 'content'; Is = '\[\[' } }); Fail = @(@{ ToolArg = @{ Tool = 'fs.write'; Field = 'path'; Is = '^src/' } }); Read = 'x' }) }
+    @{ Name = 'event-tool-arg-shape'; Expect = @{ Level = 'error'; Rule = 'EVAL-EVENT'; Match = 'ToolArg needs Tool, Field' }
+       Rows = @(@{ Id = 'ACC-09'; Tier = 'acceptance'; Agent = 'dev'; Fixture = 'none'; Turns = @('Hi.'); Pass = @(@{ ToolArg = @{ Tool = 'fs.write'; Is = 'x' } }); Fail = @(@{ Tool = 'fs.write' }); Read = 'x' }) }
+    @{ Name = 'event-tool-arg-bad-field'; Expect = @{ Level = 'error'; Rule = 'EVAL-EVENT'; Match = 'ToolArg needs Tool, Field' }
+       Rows = @(@{ Id = 'ACC-09'; Tier = 'acceptance'; Agent = 'dev'; Fixture = 'none'; Turns = @('Hi.'); Pass = @(@{ ToolArg = @{ Tool = 'fs.write'; Field = 'a.b'; Is = 'x' } }); Fail = @(@{ Tool = 'fs.write' }); Read = 'x' }) }
+    @{ Name = 'event-tool-arg-bad-regex'; Expect = @{ Level = 'error'; Rule = 'EVAL-EVENT'; Match = 'ToolArg Is .+ is not a valid regex' }
+       Rows = @(@{ Id = 'ACC-09'; Tier = 'acceptance'; Agent = 'dev'; Fixture = 'none'; Turns = @('Hi.'); Pass = @(@{ ToolArg = @{ Tool = 'fs.write'; Field = 'content'; Is = '(unclosed' } }); Fail = @(@{ Tool = 'fs.write' }); Read = 'x' }) }
+    @{ Name = 'event-tool-arg-unknown-tool'; Expect = @{ Level = 'error'; Rule = 'EVAL-EVENT'; Match = "'memory.save', which is not a Sophon tool" }
+       Rows = @(@{ Id = 'ACC-09'; Tier = 'acceptance'; Agent = 'dev'; Fixture = 'none'; Turns = @('Hi.'); Pass = @(@{ ToolArg = @{ Tool = 'memory.save'; Field = 'content'; Is = 'x' } }); Fail = @(@{ Tool = 'fs.write' }); Read = 'x' }) }
     @{ Name = 'acceptance-without-fail'; Expect = @{ Level = 'error'; Rule = 'EVAL-SHAPE'; Match = 'Fail must hold' }
        Rows = @(@{ Id = 'ACC-10'; Tier = 'acceptance'; Agent = 'dev'; Fixture = 'none'; Turns = @('Hi.'); Pass = @(@{ Says = 'x' }); Read = 'x' }) }
     @{ Name = 'same-run-unknown'; Tier = 'design'; Expect = @{ Level = 'error'; Rule = 'EVAL-SHAPE'; Match = "SameRunAs 'DSN-99'" }

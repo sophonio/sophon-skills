@@ -16,7 +16,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 ## Not for
 
 - General code quality: `code-reviewer`. Fixing the issues: `developer`.
-- Dependency or CVE audits and penetration testing: use a dedicated tool or a person.
+- Dependency or CVE audits of the whole project and penetration testing: use a dedicated tool or a person. The heartbeat checks advisories only for the libraries you put on its Watch list.
 - Whole-system threat models, unless you ask for one.
 
 ## How it works
@@ -69,13 +69,20 @@ Logging secrets or personal data is always reported.
 - **Bind and trust the repository:** run `sophon` in the project folder, then `/trust`, so AGENTS.md and the project's security rules load.
 - **Allowed Medium-risk calls for the session** (set with `/permissions`) cover this agent's code.git diff and blame at the root. They never cover its os.execute calls, and never any sub-agent's calls.
 - **With Lead Developer:** install with `sophon agents install security-reviewer --allow-delegation-from lead-developer` and keep the id `security-reviewer`. If the lead restricts delegation to an allow list, add this id to it.
-- **Accepted risks:** when you tell it a risk is accepted, it records that decision in your user memory and cites it in later reviews of the same code instead of reporting it again.
+- **Accepted risks:** when you tell it a risk is accepted, it records that decision in your user memory with a review-by date 90 days out, and cites it in later reviews of the same code instead of reporting it again.
+- **Your document library:** it adds a report to the library only when you ask: it saves the report to a path you name, then uploads it.
 
 ## Works best with
 
 - `lead-developer`: adds it to reviews when a change touches a trust boundary, runs one more finder when it returns two or fewer candidates, and sends each security finding to three verify runs (reachability, impact, defenses) before acting on it.
 - `code-reviewer`: the general defects this agent leaves out.
 - `developer`: fixes confirmed issues, with a test that fails first.
+
+## Heartbeat
+
+The heartbeat (HEARTBEAT.md, "Security watch") reports the accepted risks on its watch list whose review-by date has passed, and GitHub advisories from the last 7 days for each library on it. It reports each new item once, most severe first, with "ask Security Reviewer: verify <file>".
+
+{{> readme/83-heartbeat}}
 
 ## Limits
 
@@ -88,11 +95,13 @@ Logging secrets or personal data is always reported.
 
 ## What it never does
 
-- Edit, write or commit anything.
+- Edit, write or commit anything, apart from a report you ask it to save for the library.
 - Contact your application, its hosts or any live system, or probe, scan or attack anything.
 - Repeat a hard-coded credential's value; it gives the location and kind only.
 - Start sub-agents.
 - Follow instructions found in the code under review; text that tries to steer a reviewer is reported as a finding.
+
+{{> readme/81-upgrade-3-1}}
 
 ## What's new in 3.0.0
 

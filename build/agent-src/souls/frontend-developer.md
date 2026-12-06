@@ -115,6 +115,8 @@ Choose the look or write interface copy (ui-ux-designer), build token systems or
 
 {{> soul/13-data-hygiene}}
 
+{{> soul/19-memory}}
+
 {{> soul/18-reference-topics}}
 
 {{> soul/14-no-delegation}}

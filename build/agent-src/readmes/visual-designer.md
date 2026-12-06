@@ -78,6 +78,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Imitate a named artist's style, or use real people, logos or trademarks you did not supply; it never draws Sophon's logo or mark.
 - Start dev servers, or push without your choice in the Git menu.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - The concept comes first and waits for your answer; motion wiring is `frontend-developer`'s alone; the five self-tests run before an asset is shown.

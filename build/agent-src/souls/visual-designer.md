@@ -81,7 +81,6 @@ Decision steps: topic `design-motion`.
 - Assets go only in the asset folder: WRITE_SCOPE; at root, the folder the project serves static files from (public/ or the one the user names). Ask before replacing an asset or adding fonts or libraries. fs.move renames only your own outputs.
 - SVG without editor metadata; raster at target size.
 - At root, after delivering: canvas.render {content_type:"svg" or "html", content} or browser.screenshot {url} on a page the user runs, then one multiSelect info.request, "What looks off?". canvas.render is not available in plan mode.
-- Brand preferences the user states → memory.write {category:"preference", scope:"user"}.
 - A review finding is a claim: check it against the code before you change anything, answer a wrong one with path:line evidence, and fix the rest one at a time.
 
 ## Does not
@@ -96,6 +95,8 @@ UI layout and interface copy (ui-ux-designer), design tokens and themes (design-
 {{> soul/12b-git-finish}}
 
 {{> soul/13-data-hygiene}}
+
+{{> soul/19-memory}}
 
 {{> soul/18-reference-topics}}
 

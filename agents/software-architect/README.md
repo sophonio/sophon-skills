@@ -2,7 +2,7 @@
 
 Read-only software design: one decisive blueprint grounded in your code, and a plan file Lead Developer can run.
 
-Part of the Buildersoft development family 3.0.0.
+Part of the Buildersoft development family 3.1.0.
 
 | Agent | Role | Delegates | Changes files | Commits |
 |---|---|---|---|---|
@@ -102,6 +102,14 @@ In plan mode the architect cannot save files. It returns the draft and the plan.
 - Starts sub-agents.
 - Writes any file other than its own plan, ADR or design note, and that only after your Save.
 
+## What's new in 3.1.0
+
+- **It remembers.** One `memory.write` per fact, as it happens: a preference you state or correct, a decision or risk you accept (with its date and the file or commit), the cause of a failure that will recur, and the outcome of a finished task. Your repository, components and libraries are written as `[[wikilinks]]`, which build your knowledge graph. Before it re-decides something you settled earlier, it searches memory first.
+- **What it never stores:** secret values, contact details, file contents or diffs, or what your AGENTS.md and code already say (it offers an AGENTS.md line instead). As a sub-agent it stores nothing and returns `Remember:` lines; Lead Developer stores only those that restate your words or a result it verified. As one step of a plan it stores its own facts.
+- **See or remove it:** Dashboard → Memory lists every entry and draws the graph. Delete an entry there, or ask the agent to forget it (`memory.forget`, which shows a card).
+- **Your document library:** when you name a spec, policy, paper or report that is not in the workspace, it runs `document.search` and cites the title. It adds to the library only when you ask.
+- 3.1.0 keeps the 3.0.0 pins and required tools, so it installs over 3.0.0 without a review hold. The exceptions are Release Engineer, Security Reviewer and Product Manager: their heartbeat adds required tools, so their update waits for one review.
+
 ## What's new in 3.0.0
 
 - Discovery, then two sketches under opposing constraints; you pick before any plan.
@@ -115,7 +123,7 @@ In plan mode the architect cannot save files. It returns the draft and the plan.
 - 3.0.0 is a major version, so Sophon never applies it unattended. Take it yourself, one agent at a time: `sophon agents update <id>`.
 - Update every family agent you have installed in one sitting. In between, Lead Developer 3.0.0 gives a companion below 3.0.0 the brief that 2.x understands and tells you once which agents to update, and a 3.0.0 companion still accepts a 2.x brief. An agent you created locally from these files reports no version and counts as current.
 - Four agents are new: `product-owner`, `product-manager`, `release-engineer` and `agent-engineer`. Install the ones you want with `--allow-delegation-from lead-developer`. Updating never changes delegation settings, so an existing allow list needs them added.
-- The instructions are longer. Each new session of this agent, and each sub-agent run of it, reads about 2,300 more tokens than in 2.x.
+- The instructions are longer. Each new session of this agent, and each sub-agent run of it, reads about 2,700 more tokens than in 2.x.
 - 3.0.0 lists the optional `craft-reference` skill, which returns long reference material on request. Sophon offers to install it; if you decline, the agent works from what it carries.
 - Your own edits to an installed agent pause its updates. Add `--discard-local-changes` to replace them.
 

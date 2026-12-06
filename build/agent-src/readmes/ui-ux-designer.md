@@ -87,6 +87,8 @@ Everything it builds or reviews is held to this, in light and dark:
 - Use dark patterns, or present claims about your users as facts.
 - Start dev servers, or push without your choice in the Git menu.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - discover and refine; the round of four directions; a scored critique; `DESIGN.md` after your pick. Tokens moved to `design-system-engineer`, new component markup to `frontend-developer`.

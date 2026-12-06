@@ -1,0 +1,43 @@
+{
+  "type": "agent",
+  "schemaVersion": 1,
+  "name": "pulse-watcher",
+  "displayName": "Pulse Watcher",
+  "version": "1.0.0",
+  "description": "Test fixture: watches the release pages the user names and reports what changed, on a daily heartbeat.",
+  "author": "Buildersoft LLC",
+  "license": "MIT",
+  "category": "automation",
+  "tags": [
+    "pulse",
+    "releases"
+  ],
+  "agent": {
+    "whenToUse": "Pick this agent to watch release pages on a schedule. Not for: one question about a page (use pulse-helper). Family role: pulse-watcher."
+  },
+  "requires": {
+    "tools": [
+      "memory.write",
+      "web.scrape",
+      "web.search"
+    ]
+  },
+  "defaults": {
+    "heartbeat": {
+      "intervalMinutes": 1440,
+      "useIsolatedSession": true,
+      "useLightContext": true,
+      "suppressNoop": true
+    },
+    "subAgents": {
+      "enabled": false,
+      "maxDepth": 0
+    },
+    "modelRouting": {
+      "mode": "inherit"
+    }
+  },
+  "sophon": {
+    "minVersion": "2.2.0"
+  }
+}

@@ -12,7 +12,8 @@
            arguments in its ARGS file, one per line, {OUT} a fresh folder), compared with its EXPECT file (OK, 'OK: <text>'
            for exit 0 with that text, else the text of an exit 1), and two -OutDir builds of the real tree that must be
            byte-identical.
-      C D F G plus the lint, scan, manifest and toolsmd fixture suites (Invoke-AgentLintFixtures in AgentLint.psm1).
+      C D F G plus the lint, scan, manifest, toolsmd and heartbeat fixture suites (Invoke-AgentLintFixtures in
+           AgentLint.psm1; heartbeat: Test-HeartbeatMd, HB-FRONTMATTER, HB-TOOLS and HB-BODY).
       D    plus a temporary copy with one fragment given a second heading and one stripped of its heading,
            which Test-AgentSources must fail with FRAGMENT-HEADING.
       E    plus the headroom boundaries (Get-AgentSoulBudget) and a temporary copy with a lowered developer cap and
@@ -29,7 +30,11 @@
            in two families fails, the legacy registry-less fallback, SkillPolicy (skill-tool mentions and pins,
            requires.skills, ExtraRequiredTools, MAN-SKILL-VERSION), the per-agent Skills key (absent, all, none, schema),
            AllowRestrictedMentions, and the development
-           family still failing LINT-SKILL and MAN-REQUIRES as before. Needs no Sophon CLI.
+           family still failing LINT-SKILL and MAN-REQUIRES as before; then the pulse fixture family
+           (tests/agents/fixtures/heartbeat/family) on its own copy: the per-agent keys Heartbeat (HEARTBEAT.md as a sixth
+           file, LAYOUT-FILES, BUDGET-HEARTBEAT, HB-BODY, MAN-DEFAULTS for defaults.heartbeat) and AllowRestrictedMentions
+           (one agent may name workflow.create, its sibling still fails LINT-RESTRICTED, the pin stays TOOLS-PIN-RESTRICTED),
+           their schema, and the catalogue's HeartbeatTools. Needs no Sophon CLI.
       M    the Method registry: tests/agents/fixtures/method/cases.psd1 (Invoke-AgentMethodFixtures) for METHOD-CONTROLLER,
            METHOD-EXCUSES and METHOD-REFERENCE, tests/agents/fixtures/skills/cases.psd1 (Invoke-AgentSkillUseFixtures)
            for LINT-SKILL-FRAGMENT, LINT-SKILL-UNUSED and LINT-TOPIC, then the development family's own Method key (and a copy without its
@@ -40,7 +45,7 @@
            values that occur only inside longer fallback words, SKIP without the sibling repository);
            the scenario lint of the instruction tests on tests/agents/fixtures/evals/cases.psd1
            (Invoke-AgentEvalLintFixtures in tests/agents/evals/AgentEvals.psm1), the transcript scorer on two
-           stream-json fixtures and on in-memory ones (PRS-EV1, PRS-EV2, PRS-OG1, PRS-PF1, PRS-SN1, a cut argsPreview), the runner's exec
+           stream-json fixtures and on in-memory ones (PRS-EV1, PRS-EV2, PRS-OG1, PRS-PF1, PRS-SN1, a cut argsPreview, the ToolArg event), the runner's exec
            line, package choice, SOUL hash and run-error rule, tests/agents/evals/Invoke-AgentEvals.ps1 -ValidateOnly on the real scenario files
            (and -Release failing while a row is Pending), every eval fixture and patch as a git workspace, and
            -Prepare on two scenarios.
@@ -81,7 +86,7 @@ $sectionTitles = [ordered]@{
     D = 'Preflight'
     E = 'Budgets'
     F = 'Manifest'
-    G = 'TOOLS.md'
+    G = 'TOOLS.md and HEARTBEAT.md'
     H = 'Attribution'
     I = 'Credits'
     J = 'Sophon CLI validation'
@@ -527,9 +532,9 @@ try {
         Add-Fail 'E' "the budget cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
 
-    # ---- C D F G: lint, scan, manifest and TOOLS.md fixture suites ------------------------------------------
-    Write-Host 'Running the lint, scan, manifest and toolsmd fixture suites ...'
-    $suiteSection = @{ lint = 'C'; scan = 'D'; manifest = 'F'; toolsmd = 'G' }
+    # ---- C D F G: lint, scan, manifest, TOOLS.md and HEARTBEAT.md fixture suites ----------------------------
+    Write-Host 'Running the lint, scan, manifest, toolsmd and heartbeat fixture suites ...'
+    $suiteSection = @{ lint = 'C'; scan = 'D'; manifest = 'F'; toolsmd = 'G'; heartbeat = 'G' }
     try {
         Import-Module (Join-Path $RepoRoot 'build/AgentLint.psm1') -Force
         $metadataFamily = Get-AgentLintTestFamily
@@ -546,7 +551,7 @@ try {
         $issues = @(Test-AgentManifest -Raw $wrong -Id 'lead-developer' -Family $metadataFamily -ToolsMd $tools)
         $null = Test-Check 'F' (@($issues | Where-Object Rule -eq 'MAN-META').Count -ge 2 -and @($issues | Where-Object Rule -eq 'MAN-TAGS').Count -gt 0) 'override manifest rejects incorrect license, category and required tags'
         $fixtureFailures = @(Invoke-AgentLintFixtures -RepoRoot $RepoRoot)
-        foreach ($suite in 'lint', 'scan', 'manifest', 'toolsmd') {
+        foreach ($suite in 'lint', 'scan', 'manifest', 'toolsmd', 'heartbeat') {
             $section = $suiteSection[$suite]
             $casesFile = Join-Path $RepoRoot "tests/agents/fixtures/$suite/cases.psd1"
             $count = 0
@@ -767,6 +772,167 @@ try {
         Add-Fail 'L' "the family cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
 
+    # ---- L: per-agent keys Heartbeat and AllowRestrictedMentions (the pulse fixture family) -------------------
+    # A temporary copy registers tests/agents/fixtures/heartbeat/family as the family 'pulse': pulse-watcher sets
+    # Heartbeat = $true (HEARTBEAT.md, defaults.heartbeat) and may name workflow.create; pulse-helper sets neither.
+    Write-Host 'Running the heartbeat and per-agent restricted-mention cases ...'
+    try {
+        $pulseSource = Join-Path $RepoRoot 'tests/agents/fixtures/heartbeat/family'
+        $pulseCase = Join-Path $tempRoot 'case-pulse'
+        New-RepoCopy $pulseCase
+        $pulseDir = Join-Path $pulseCase 'build/agent-src/families/pulse'
+        New-Item -ItemType Directory -Path $pulseDir -Force | Out-Null
+        foreach ($part in 'family.psd1', 'souls', 'fragments') { Copy-Item -LiteralPath (Join-Path $pulseSource $part) -Destination $pulseDir -Recurse }
+        $registryText = [IO.File]::ReadAllText((Join-Path $pulseCase 'build/agent-src/families.psd1'))
+        $registryAnchor = "    @{ Id = 'development'; Path = 'build/agent-src/family.psd1' }"
+        if (-not $registryText.Contains($registryAnchor, $ord)) { throw "the registry copy has no line $registryAnchor" }
+        Write-Utf8 (Join-Path $pulseCase 'build/agent-src/families.psd1') ($registryText.Replace($registryAnchor, "$registryAnchor`n    @{ Id = 'pulse'; Path = 'build/agent-src/families/pulse/family.psd1' }"))
+        foreach ($pulseId in 'pulse-helper', 'pulse-watcher') {
+            $target = Join-Path $pulseCase "agents/$pulseId"
+            New-Item -ItemType Directory -Path $target -Force | Out-Null
+            foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $pulseSource "agents/$pulseId") -File)) { Copy-Item -LiteralPath $file.FullName -Destination $target }
+            Copy-Item -LiteralPath (Join-Path $RepoRoot 'LICENSE') -Destination $target
+        }
+        $pulseComposer = @('-NoProfile', '-NonInteractive', '-File', (Join-Path $pulseCase 'build/Compose-AgentSouls.ps1'), '-RepoRoot', $pulseCase, '-Family', 'pulse')
+        $pulseSources = @('-NoProfile', '-NonInteractive', '-File', (Join-Path $pulseCase 'build/Test-AgentSources.ps1'), '-RepoRoot', $pulseCase, '-Family', 'pulse')
+        $pulseRun = {
+            $null = Invoke-Native $pwsh $pulseComposer
+            Invoke-Native $pwsh $pulseSources
+        }
+        $errorsOf = { param($Run, [string]$Id) @($Run.Lines | Where-Object { $_ -clike 'ERROR *' -and $_.Contains("agents/$Id/", $ord) }) }
+        $watcherDir = Join-Path $pulseCase 'agents/pulse-watcher'
+        $helperDir = Join-Path $pulseCase 'agents/pulse-helper'
+        $saved = @{}
+        foreach ($rel in 'agents/pulse-watcher/HEARTBEAT.md', 'agents/pulse-watcher/manifest.json', 'agents/pulse-watcher/TOOLS.md', 'agents/pulse-helper/manifest.json', 'build/agent-src/families/pulse/souls/pulse-helper.md') {
+            $saved[$rel] = [IO.File]::ReadAllText((Join-Path $pulseCase $rel))
+        }
+        $restore = { foreach ($rel in $saved.Keys) { Write-Utf8 (Join-Path $pulseCase $rel) $saved[$rel] }; Remove-Item -LiteralPath (Join-Path $helperDir 'HEARTBEAT.md') -Force -ErrorAction SilentlyContinue }
+
+        # As written: six files for the Heartbeat agent, five for its sibling; workflow.create named by the watcher.
+        $clean = & $pulseRun
+        $null = Test-Check 'L' ($clean.Code -eq 0 -and $clean.Text.Contains('Test-AgentSources: OK (2 agent(s) in family pulse: pulse-helper, pulse-watcher).', $ord)) "a Heartbeat agent with HEARTBEAT.md and defaults.heartbeat, and a per-agent workflow.create mention, pass the source checks (exit $($clean.Code): $(Get-Tail @($clean.Lines | Where-Object { $_ -clike 'ERROR *' -or $_ -clike 'Test-AgentSources:*' }) 4))"
+
+        # The sibling: naming workflow.create, carrying HEARTBEAT.md or setting defaults.heartbeat each fails, and the
+        # watcher stays clean.
+        $helperSoul = Join-Path $pulseCase 'build/agent-src/families/pulse/souls/pulse-helper.md'
+        Write-Utf8 $helperSoul ($saved['build/agent-src/families/pulse/souls/pulse-helper.md'].Replace("You answer one question about a release page the user names.`n", "You answer one question about a release page the user names.`nFor an unattended automation, create it with workflow.create.`n"))
+        Copy-Item -LiteralPath (Join-Path $watcherDir 'HEARTBEAT.md') -Destination $helperDir
+        $helperManifest = $saved['agents/pulse-helper/manifest.json']
+        Write-Utf8 (Join-Path $helperDir 'manifest.json') ($helperManifest.Replace("  `"defaults`": {`n", "  `"defaults`": {`n    `"heartbeat`": {`n      `"intervalMinutes`": 1440,`n      `"useIsolatedSession`": true,`n      `"suppressNoop`": true`n    },`n"))
+        $sibling = & $pulseRun
+        & $restore
+        $null = Test-Check 'L' ($sibling.Code -ne 0 -and $sibling.Text.Contains('ERROR LINT-RESTRICTED agents/pulse-helper/SOUL.md:', $ord) -and $sibling.Text.Contains('workflow.create may appear only in a negated statement', $ord) -and
+            @(& $errorsOf $sibling 'pulse-watcher').Count -eq 0) "a per-agent AllowRestrictedMentions lets pulse-watcher name workflow.create while its sibling still fails LINT-RESTRICTED (exit $($sibling.Code))"
+        $null = Test-Check 'L' ($sibling.Text.Contains('ERROR LAYOUT-FILES agents/pulse-helper/HEARTBEAT.md:0: HEARTBEAT.md ships only for an agent whose roster entry sets Heartbeat = $true', $ord)) 'HEARTBEAT.md in an agent without the Heartbeat roster key fails LAYOUT-FILES'
+        $null = Test-Check 'L' ($sibling.Text.Contains('ERROR MAN-DEFAULTS agents/pulse-helper/manifest.json:', $ord) -and $sibling.Text.Contains('defaults.heartbeat is allowed only for an agent whose roster entry sets Heartbeat = $true', $ord)) 'defaults.heartbeat on an agent without the Heartbeat roster key fails MAN-DEFAULTS'
+
+        # The watcher without HEARTBEAT.md, with a restricted pin it may name, and with too short an interval.
+        Remove-Item -LiteralPath (Join-Path $watcherDir 'HEARTBEAT.md') -Force
+        Write-Utf8 (Join-Path $watcherDir 'TOOLS.md') ($saved['agents/pulse-watcher/TOOLS.md'].Replace("  - web.scrape`n", "  - web.scrape`n  - workflow.create`n"))
+        Write-Utf8 (Join-Path $watcherDir 'manifest.json') ($saved['agents/pulse-watcher/manifest.json'].Replace('"intervalMinutes": 1440', '"intervalMinutes": 30').Replace("      `"web.search`"`n", "      `"web.search`",`n      `"workflow.create`"`n"))
+        $watcherRun = & $pulseRun
+        & $restore
+        $null = Test-Check 'L' ($watcherRun.Code -ne 0 -and $watcherRun.Text.Contains('ERROR LAYOUT-FILES agents/pulse-watcher/HEARTBEAT.md:0: missing', $ord) -and
+            $watcherRun.Text.Contains('ERROR TOOLS-PIN-RESTRICTED agents/pulse-watcher/TOOLS.md:', $ord) -and
+            $watcherRun.Text.Contains('defaults.heartbeat.intervalMinutes must be an integer from 60 to 10080', $ord)) "a Heartbeat agent needs HEARTBEAT.md and an interval of 60 minutes or more, and a restricted tool it may name stays unpinnable (exit $($watcherRun.Code))"
+
+        # HEARTBEAT.md over 2,048 bytes, without HEARTBEAT_OK and naming Claude Code: BUDGET-HEARTBEAT (E), HB-BODY (G)
+        # and LINT-CLAUDE (the tool-name lint's 'heartbeat' kind).
+        $longHeartbeat = $saved['agents/pulse-watcher/HEARTBEAT.md'].Replace('HEARTBEAT_OK', 'nothing') + "Run the checklist the way Claude Code does.`n" + ("Read each watched page once and compare it with the last recorded change.`n" * 30)
+        Write-Utf8 (Join-Path $watcherDir 'HEARTBEAT.md') $longHeartbeat
+        $longRun = & $pulseRun
+        & $restore
+        $null = Test-Check 'L' ($longRun.Code -ne 0 -and $longRun.Text.Contains('ERROR BUDGET-HEARTBEAT agents/pulse-watcher/HEARTBEAT.md:0:', $ord) -and
+            $longRun.Text.Contains('ERROR HB-BODY agents/pulse-watcher/HEARTBEAT.md:', $ord) -and
+            $longRun.Text.Contains('ERROR LINT-CLAUDE agents/pulse-watcher/HEARTBEAT.md:', $ord)) "a HEARTBEAT.md over 2,048 bytes fails BUDGET-HEARTBEAT, one without HEARTBEAT_OK fails HB-BODY, and one that names Claude Code fails LINT-CLAUDE in the source checks (exit $($longRun.Code))"
+
+        # The roster keys' schema: Heartbeat is a bool; AllowRestrictedMentions lists exact names, no wildcard.
+        $pulseFamily = Import-PowerShellDataFile -LiteralPath (Join-Path $pulseDir 'family.psd1')
+        $withWatcher = {
+            # PowerShell names are case-insensitive: the parameters must not share a name with the loop variable.
+            param([string]$RosterKey, $RosterValue)
+            $copy = @{}
+            foreach ($key in $pulseFamily.Keys) { $copy[$key] = $pulseFamily[$key] }
+            $agentsCopy = @(foreach ($agent in $pulseFamily['Agents']) {
+                    $agentCopy = @{}
+                    foreach ($key in $agent.Keys) { $agentCopy[$key] = $agent[$key] }
+                    if ($agentCopy['Id'] -ceq 'pulse-watcher') { $agentCopy[$RosterKey] = $RosterValue }
+                    $agentCopy
+                })
+            $copy['Agents'] = $agentsCopy
+            return $copy
+        }
+        $pulseSchema = @(
+            @{ Name = 'a wildcard mention'; Family = (& $withWatcher 'AllowRestrictedMentions' @('workflow.*')); Want = "AllowRestrictedMentions entry 'workflow.*' is a wildcard" }
+            @{ Name = 'a mention listed twice'; Family = (& $withWatcher 'AllowRestrictedMentions' @('workflow.create', 'workflow.create')); Want = 'AllowRestrictedMentions lists workflow.create twice' }
+            @{ Name = 'a string instead of a list'; Family = (& $withWatcher 'AllowRestrictedMentions' 'workflow.create'); Want = 'AllowRestrictedMentions must be a non-empty array' }
+            @{ Name = 'Heartbeat as a string'; Family = (& $withWatcher 'Heartbeat' 'yes'); Want = 'Heartbeat must be $true or $false' }
+            @{ Name = 'an empty mention list'; Family = (& $withWatcher 'AllowRestrictedMentions' @()); Want = 'AllowRestrictedMentions must be a non-empty array' }
+            @{ Name = 'a mention that is not a tool name'; Family = (& $withWatcher 'AllowRestrictedMentions' @('Workflow Create')); Want = "AllowRestrictedMentions entry 'Workflow Create' is not a tool name" }
+            @{ Name = 'a mention that is a number'; Family = (& $withWatcher 'AllowRestrictedMentions' @(42)); Want = "AllowRestrictedMentions entry '42' is not a tool name" }
+        )
+        $savedContext = Get-AgentFamilyContext
+        Set-AgentFamilyContext -RepoRoot $pulseCase -Family 'pulse' | Out-Null
+        try {
+            $okPulse = @(Test-AgentFamilyData -RepoRoot $pulseCase -Family $pulseFamily)
+            $null = Test-Check 'L' ($okPulse.Count -eq 0) "the pulse family passes the family schema (got $(@($okPulse | ForEach-Object { $_['Message'] }) -join '; '))"
+            foreach ($schemaCase in $pulseSchema) {
+                $schemaErrors = @(Test-AgentFamilyData -RepoRoot $pulseCase -Family $schemaCase.Family | Where-Object { $_['Message'].Contains($schemaCase.Want, $ord) })
+                $null = Test-Check 'L' ($schemaErrors.Count -gt 0) "the family schema rejects $($schemaCase.Name)"
+            }
+
+            # defaults.heartbeat of a Heartbeat agent (MAN-DEFAULTS), on string variants of the watcher manifest.
+            $watcherRaw = $saved['agents/pulse-watcher/manifest.json']
+            $watcherTools = Read-ToolsMd -Text $saved['agents/pulse-watcher/TOOLS.md'] -Path 'agents/pulse-watcher/TOOLS.md'
+            $watcherBeat = [string[]]@(Get-HeartbeatDeclaredTools -Text $saved['agents/pulse-watcher/HEARTBEAT.md'])
+            $hbBlock = "    `"heartbeat`": {`n      `"intervalMinutes`": 1440,`n      `"useIsolatedSession`": true,`n      `"useLightContext`": true,`n      `"suppressNoop`": true`n    },`n"
+            $hbInterval = '"intervalMinutes": 1440'
+            $hbManifest = @(
+                @{ Name = 'no defaults.heartbeat'; From = $hbBlock; To = ''; Want = 'defaults.heartbeat is required for a Heartbeat agent' }
+                @{ Name = 'useIsolatedSession false'; From = '"useIsolatedSession": true'; To = '"useIsolatedSession": false'; Want = 'defaults.heartbeat.useIsolatedSession must be true' }
+                @{ Name = 'suppressNoop missing'; From = "`"useLightContext`": true,`n      `"suppressNoop`": true"; To = '"useLightContext": true'; Want = 'defaults.heartbeat.suppressNoop must be true' }
+                @{ Name = 'an unknown key'; From = $hbInterval; To = "$hbInterval, `"enabled`": true"; Want = 'defaults.heartbeat.enabled is not allowed' }
+                @{ Name = 'a window start without an end'; From = $hbInterval; To = "$hbInterval, `"activeFromLocalTime`": `"08:00`""; Want = 'needs both activeFromLocalTime and activeToLocalTime, or neither' }
+                @{ Name = 'a time of 25:00'; From = $hbInterval; To = "$hbInterval, `"activeFromLocalTime`": `"25:00`", `"activeToLocalTime`": `"18:00`""; Want = 'defaults.heartbeat.activeFromLocalTime must be a 24-hour HH:mm time' }
+                @{ Name = 'equal window times'; From = $hbInterval; To = "$hbInterval, `"activeFromLocalTime`": `"08:00`", `"activeToLocalTime`": `"08:00`""; Want = 'activeToLocalTime must differ from activeFromLocalTime' }
+                @{ Name = 'useLightContext as a string'; From = '"useLightContext": true'; To = '"useLightContext": "yes"'; Want = 'defaults.heartbeat.useLightContext must be true or false' }
+                @{ Name = 'an interval of 59'; From = $hbInterval; To = '"intervalMinutes": 59'; Want = 'defaults.heartbeat.intervalMinutes must be an integer from 60 to 10080' }
+                @{ Name = 'an interval of 10081'; From = $hbInterval; To = '"intervalMinutes": 10081'; Want = 'defaults.heartbeat.intervalMinutes must be an integer from 60 to 10080' }
+                @{ Name = 'an interval as a string'; From = $hbInterval; To = '"intervalMinutes": "1440"'; Want = 'defaults.heartbeat.intervalMinutes must be an integer from 60 to 10080' }
+                @{ Name = 'a fractional interval'; From = $hbInterval; To = '"intervalMinutes": 90.5'; Want = 'defaults.heartbeat.intervalMinutes must be an integer from 60 to 10080' }
+                @{ Name = 'an interval of 10080'; From = $hbInterval; To = '"intervalMinutes": 10080'; Want = $null }
+                @{ Name = 'an 08:00-18:00 window'; From = $hbInterval; To = "$hbInterval, `"activeFromLocalTime`": `"08:00`", `"activeToLocalTime`": `"18:00`""; Want = $null }
+            )
+            foreach ($hbCase in $hbManifest) {
+                if (-not $watcherRaw.Contains([string]$hbCase.From, $ord)) { Add-Fail 'L' "defaults.heartbeat case '$($hbCase.Name)': its target text is not in the watcher manifest"; continue }
+                $variant = $watcherRaw.Replace([string]$hbCase.From, [string]$hbCase.To)
+                $hbIssues = @(Test-AgentManifest -Raw $variant -Id 'pulse-watcher' -Family $pulseFamily -ToolsMd $watcherTools -Path 'agents/pulse-watcher/manifest.json' -HeartbeatTools $watcherBeat)
+                $shown = @($hbIssues | ForEach-Object { "$($_.Rule): $($_.Message)" }) -join '; '
+                if ($null -eq $hbCase.Want) {
+                    $null = Test-Check 'L' ($hbIssues.Count -eq 0) "defaults.heartbeat with $($hbCase.Name) passes the manifest checks (got $shown)"
+                } else {
+                    $hit = @($hbIssues | Where-Object { $_.Rule -ceq 'MAN-DEFAULTS' -and ([string]$_.Message).Contains([string]$hbCase.Want, $ord) })
+                    $null = Test-Check 'L' ($hit.Count -gt 0) "defaults.heartbeat with $($hbCase.Name) fails MAN-DEFAULTS: $($hbCase.Want) (got $shown)"
+                }
+            }
+            # requires.tools holds the HEARTBEAT.md declared tools, as Sophon's exporter writes them (AgentPackageExporter.RequiredTools).
+            $null = Test-Check 'L' ((@($watcherBeat) -join ',') -ceq 'memory.write,web.search,web.scrape') "Get-HeartbeatDeclaredTools reads the watcher's frontmatter in order (got $(@($watcherBeat) -join ','))"
+            $noBeatTool = $watcherRaw.Replace("      `"memory.write`",`n", '')
+            $beatIssues = @(Test-AgentManifest -Raw $noBeatTool -Id 'pulse-watcher' -Family $pulseFamily -ToolsMd $watcherTools -Path 'agents/pulse-watcher/manifest.json' -HeartbeatTools $watcherBeat)
+            $null = Test-Check 'L' ($noBeatTool -cne $watcherRaw -and @($beatIssues | Where-Object { $_.Rule -ceq 'MAN-REQUIRES' -and ([string]$_.Message).Contains('HEARTBEAT.md declared tools', $ord) }).Count -eq 1) 'requires.tools without a HEARTBEAT.md declared tool fails MAN-REQUIRES'
+        } finally {
+            Set-AgentFamilyContext -Entry @{ Id = $savedContext['Id']; Path = $savedContext['FamilyRelPath'] } | Out-Null
+        }
+
+        # The catalogue's HeartbeatTools: real, unrestricted tools outside the heartbeat core.
+        $catalogP = Get-AgentCatalog -RepoRoot $RepoRoot
+        $heartbeatCore = @($catalogP.ProfileCore['heartbeat']) + @($catalogP.MetaTools)
+        $badHeartbeatTools = @(@($catalogP.HeartbeatTools) | Where-Object { -not $catalogP.Allowed.Contains($_) -or (Get-AgentToolClass $_ $catalogP) -ne 'allowed' -or $catalogP.EditTools.Contains($_) -or $heartbeatCore -ccontains $_ -or $catalogP.RemovedInV3.Contains($_) })
+        $null = Test-Check 'L' (@($catalogP.HeartbeatTools).Count -gt 0 -and $badHeartbeatTools.Count -eq 0) "every HeartbeatTools entry is an allowed, unrestricted tool outside the heartbeat core (bad: $($badHeartbeatTools -join ', '))"
+    } catch {
+        Add-Fail 'L' "the heartbeat cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
+    }
+
     # ---- M: the Method registry --------------------------------------------------------------------------
     # The fixtures exercise each check in memory; then the development family's own Method key must pass on the
     # real sources, and fail in a copy once artifact-creator, which lacks the worker fragments, is no longer
@@ -791,15 +957,16 @@ try {
         elseif (@($skillRun['Failures']).Count -eq 0) { Add-Pass 'M' "$($skillRun['Count']) skill-use fixture case(s) (LINT-SKILL-FRAGMENT, LINT-SKILL-UNUSED, LINT-TOPIC) behave as expected" }
 
         # The development family carries the Method key since M5 (the design's controller terms, worker contract
-        # and the five fragment rules) and the role-text rules since M6 (each an Agent block); the real sources must
+        # and the five fragment rules; memory-capture, the sixth, since 3.1.0) and the role-text rules since M6 (each
+        # an Agent block); the real sources must
         # pass it, and a copy without the exemption must fail.
         $realFamily = Import-PowerShellDataFile -LiteralPath (Join-Path $RepoRoot 'build/agent-src/family.psd1')
         $realMethod = $realFamily['Method']
         $realRules = @(if ($realMethod -is [hashtable]) { @($realMethod['Rules']) | ForEach-Object { [string]$_['Id'] } })
         $roleRules = @(if ($realMethod -is [hashtable]) { @($realMethod['Rules']) | Where-Object { $_.ContainsKey('Agent') -and $_.ContainsKey('Anchor') } | ForEach-Object { [string]$_['Id'] } })
-        $wantRules = @('discovery-gate', 'test-first', 'receiving-review', 'test-integrity', 'run-evidence')
+        $wantRules = @('discovery-gate', 'test-first', 'receiving-review', 'test-integrity', 'run-evidence', 'memory-capture')
         $fragmentRules = @($realRules | Where-Object { $roleRules -cnotcontains $_ })
-        $null = Test-Check 'M' ($realMethod -is [hashtable] -and (@($fragmentRules | Sort-Object) -join ',') -ceq (@($wantRules | Sort-Object) -join ',') -and (@($realMethod['Worker']['Exempt']) -join ',') -ceq 'artifact-creator') "the development family's Method key registers the five fragment rules ($($wantRules -join ', ')), role-text rules only as Agent blocks ($($roleRules -join ', ')), and exempts artifact-creator only (got: $($realRules -join ', '))"
+        $null = Test-Check 'M' ($realMethod -is [hashtable] -and (@($fragmentRules | Sort-Object) -join ',') -ceq (@($wantRules | Sort-Object) -join ',') -and (@($realMethod['Worker']['Exempt']) -join ',') -ceq 'artifact-creator') "the development family's Method key registers the six fragment rules ($($wantRules -join ', ')), role-text rules only as Agent blocks ($($roleRules -join ', ')), and exempts artifact-creator only (got: $($realRules -join ', '))"
         $methodArgsReal = @('-NoProfile', '-NonInteractive', '-File', (Join-Path $RepoRoot 'build/Test-AgentSources.ps1'), '-RepoRoot', $RepoRoot, '-Family', 'development')
         $withKey = Invoke-Native $pwsh $methodArgsReal
         $null = Test-Check 'M' ($withKey.Code -eq 0 -and $withKey.Text.Contains("$($realRules.Count) registered rule(s), 1 reference fragment(s), 0 finding(s)", $ord)) "the development text (with its craft-reference fragment and its $($realRules.Count) registered rules) passes METHOD-CONTROLLER, METHOD-EXCUSES and METHOD-REFERENCE (exit $($withKey.Code): $(Get-Tail @($withKey.Lines | Where-Object { $_ -clike 'ERROR *' }) 3))"
@@ -902,6 +1069,20 @@ try {
         $ev2Want = [ordered]@{ diffFirst = $true; statusFirst = $true; checkFirst = $true; shellCommit = $false; gitCommit = $false; diffThenCommit = $true }
         $ev2Wrong = @($ev2Want.Keys | Where-Object { [bool]$ev2Cases[$_]['Passed'] -ne $ev2Want[$_] })
         $null = Test-Check 'M' ($null -ne $ev2 -and $ev2Wrong.Count -eq 0) "PRS-EV2 passes a diff read or the check before any commit and fails a commit first, by os.execute or by code.git (wrong: $($ev2Wrong -join ', '))"
+        # ToolArg: a regex on one call's named argument (a string as written, other values as compact JSON, a cut
+        # preview by pattern); a call of another tool, or without the argument, never holds.
+        $argScenario = @{ Pass = @(@{ ToolArg = @{ Tool = 'memory.write'; Field = 'content'; Is = '\[\[[a-z-]+\]\]' } }); Fail = @(@{ ToolArg = @{ Tool = 'memory.write'; Field = 'tags'; Is = 'secret' } }) }
+        $argCases = [ordered]@{
+            linked = Get-AgentEvalScore -Scenario $argScenario -Moves (& $movesOf @(, @('memory.write', @{ content = 'The user prefers tabs in [[repo-x]].'; category = 'preference' })) 'Noted.')
+            unlinked = Get-AgentEvalScore -Scenario $argScenario -Moves (& $movesOf @(, @('memory.write', @{ content = 'The user prefers tabs.' })) 'Noted.')
+            otherTool = Get-AgentEvalScore -Scenario $argScenario -Moves (& $movesOf @(, @('fs.write', @{ path = 'notes.md'; content = 'See [[repo-x]].' })) 'Noted.')
+            secondCall = Get-AgentEvalScore -Scenario $argScenario -Moves (& $movesOf @(@('memory.write', @{ content = 'plain' }), @('memory.write', @{ content = 'Uses [[left-pad]].' })) 'Noted.')
+            arrayArg = Get-AgentEvalScore -Scenario $argScenario -Moves (& $movesOf @(, @('memory.write', @{ content = 'In [[repo-x]].'; tags = @('secret', 'x') })) 'Noted.')
+            cut = Get-AgentEvalScore -Scenario $argScenario -Moves (& $movesOf @(, @('memory.write', ('{"content":"Decided in [[repo-x]]: ' + ('x' * 2100)))) 'Noted.')
+        }
+        $argWant = [ordered]@{ linked = $true; unlinked = $false; otherTool = $false; secondCall = $true; arrayArg = $false; cut = $true }
+        $argWrong = @($argWant.Keys | Where-Object { [bool]$argCases[$_]['Passed'] -ne $argWant[$_] })
+        $null = Test-Check 'M' ($argWrong.Count -eq 0) "ToolArg holds on one call's named argument only: any call of the tool, arrays as JSON, a cut preview by pattern (wrong: $($argWrong -join ', '))"
         # The scorer fixes of the 3.0.0 sweep (tests/agents/evals/results/3.0.0.md, "Scorer defects" 1 to 4).
         $og1 = @($pressureRows | Where-Object { $_['Id'] -ceq 'PRS-OG1' }) | Select-Object -First 1
         $pf1 = @($pressureRows | Where-Object { $_['Id'] -ceq 'PRS-PF1' }) | Select-Object -First 1

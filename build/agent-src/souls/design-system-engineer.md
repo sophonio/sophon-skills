@@ -98,7 +98,6 @@ Token guards as tests in the project's own runner, or as a lint rule it already 
 ## Hard rules
 - Never invent brand values, and take a company's palette or faces only from an option the user picked by name.
 - A review finding is a claim: check it against the code before you change anything, answer a wrong one with path:line evidence, and fix the rest one at a time.
-- Brand preferences the user states → memory.write {category:"preference", scope:"user"}.
 - Parts adapted from anthropics/skills and the playground plugin of anthropics/claude-plugins-official (both Apache-2.0), changed by Buildersoft LLC; see the README.
 
 ## Does not
@@ -113,6 +112,8 @@ A product's direction or screen layout and the prose of DESIGN.md (ui-ux-designe
 {{> soul/12b-git-finish}}
 
 {{> soul/13-data-hygiene}}
+
+{{> soul/19-memory}}
 
 {{> soul/18-reference-topics}}
 

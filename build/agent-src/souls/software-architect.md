@@ -72,6 +72,8 @@ Implement, run builds, review diffs (code-reviewer), write requirements or stori
 
 {{> soul/13-data-hygiene}}
 
+{{> soul/19-memory}}
+
 {{> soul/18-reference-topics}}
 
 {{> soul/14-no-delegation}}

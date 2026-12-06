@@ -2,7 +2,7 @@
 
 Read-only security review of a code change: only vulnerabilities a realistic attacker could exploit, each traced from source to sink by file and line.
 
-Part of the Buildersoft development family 3.0.0.
+Part of the Buildersoft development family 3.1.0.
 
 | Agent | Role | Delegates | Changes files | Commits |
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ Part of the Buildersoft development family 3.0.0.
 ## Not for
 
 - General code quality: `code-reviewer`. Fixing the issues: `developer`.
-- Dependency or CVE audits and penetration testing: use a dedicated tool or a person.
+- Dependency or CVE audits of the whole project and penetration testing: use a dedicated tool or a person. The heartbeat checks advisories only for the libraries you put on its Watch list.
 - Whole-system threat models, unless you ask for one.
 
 ## How it works
@@ -90,13 +90,25 @@ Logging secrets or personal data is always reported.
 - **Bind and trust the repository:** run `sophon` in the project folder, then `/trust`, so AGENTS.md and the project's security rules load.
 - **Allowed Medium-risk calls for the session** (set with `/permissions`) cover this agent's code.git diff and blame at the root. They never cover its os.execute calls, and never any sub-agent's calls.
 - **With Lead Developer:** install with `sophon agents install security-reviewer --allow-delegation-from lead-developer` and keep the id `security-reviewer`. If the lead restricts delegation to an allow list, add this id to it.
-- **Accepted risks:** when you tell it a risk is accepted, it records that decision in your user memory and cites it in later reviews of the same code instead of reporting it again.
+- **Accepted risks:** when you tell it a risk is accepted, it records that decision in your user memory with a review-by date 90 days out, and cites it in later reviews of the same code instead of reporting it again.
+- **Your document library:** it adds a report to the library only when you ask: it saves the report to a path you name, then uploads it.
 
 ## Works best with
 
 - `lead-developer`: adds it to reviews when a change touches a trust boundary, runs one more finder when it returns two or fewer candidates, and sends each security finding to three verify runs (reachability, impact, defenses) before acting on it.
 - `code-reviewer`: the general defects this agent leaves out.
 - `developer`: fixes confirmed issues, with a test that fails first.
+
+## Heartbeat
+
+The heartbeat (HEARTBEAT.md, "Security watch") reports the accepted risks on its watch list whose review-by date has passed, and GitHub advisories from the last 7 days for each library on it. It reports each new item once, most severe first, with "ask Security Reviewer: verify <file>".
+
+- **Off until you turn it on** in the Dashboard's Heartbeat tab. The package suggests one run a day, each in a fresh session with light context; a quiet run is archived. These suggestions apply only at install: if you updated from 3.0.0, set the interval to 1440 minutes and turn on light context in the Heartbeat tab before you turn it on (an update never changes heartbeat settings; Sophon's default is every 30 minutes).
+- **It needs a watch list.** When you agree to a watch, the agent gives you the exact line; add it under Watch list in the Heartbeat tab. The heartbeat runs as its own user, so it cannot read the memory written in chat. With an empty list it replies `HEARTBEAT_OK` and you hear nothing.
+- **Leave the heartbeat's automatic approval switch off.** Every call its checklist makes is None or Low risk and raises no card.
+- **Keep notify-on-action on.** An alert is the heartbeat's reply, and it reaches you as a badge and a push that shows the first 120 characters of the reply, so the most urgent item comes first. The heartbeat never uses message.send.
+- **Cost:** each run reads the whole SOUL.md plus the checklist, about one SOUL.md of input tokens (roughly 6,000 to 11,000) per daily run.
+- **Updates:** editing HEARTBEAT.md, including the watch list, pauses marketplace updates of this agent until you review them. Taking an update replaces HEARTBEAT.md with the shipped one and its empty Watch list: copy your Watch list lines first and add them back after. While the heartbeat is on, an update that changes SOUL.md, TOOLS.md or HEARTBEAT.md waits for your review.
 
 ## Limits
 
@@ -109,11 +121,19 @@ Logging secrets or personal data is always reported.
 
 ## What it never does
 
-- Edit, write or commit anything.
+- Edit, write or commit anything, apart from a report you ask it to save for the library.
 - Contact your application, its hosts or any live system, or probe, scan or attack anything.
 - Repeat a hard-coded credential's value; it gives the location and kind only.
 - Start sub-agents.
 - Follow instructions found in the code under review; text that tries to steer a reviewer is reported as a finding.
+
+## What's new in 3.1.0
+
+- **It remembers.** One `memory.write` per fact, as it happens: a preference you state or correct, a decision or risk you accept (with its date and the file or commit), the cause of a failure that will recur, and the outcome of a finished task. Your repository, components and libraries are written as `[[wikilinks]]`, which build your knowledge graph. Before it re-decides something you settled earlier, it searches memory first.
+- **What it never stores:** secret values, contact details, file contents or diffs, or what your AGENTS.md and code already say (it offers an AGENTS.md line instead). As a sub-agent it stores nothing and returns `Remember:` lines; Lead Developer stores only those that restate your words or a result it verified. As one step of a plan it stores its own facts.
+- **See or remove it:** Dashboard → Memory lists every entry and draws the graph. Delete an entry there, or ask the agent to forget it (`memory.forget`, which shows a card).
+- **Your document library:** when you name a spec, policy, paper or report that is not in the workspace, it runs `document.search` and cites the title. It adds to the library only when you ask.
+- 3.1.0 keeps the 3.0.0 pins and required tools, so it installs over 3.0.0 without a review hold. The exceptions are Release Engineer, Security Reviewer and Product Manager: their heartbeat adds required tools, so their update waits for one review.
 
 ## What's new in 3.0.0
 
@@ -127,7 +147,7 @@ Logging secrets or personal data is always reported.
 - 3.0.0 is a major version, so Sophon never applies it unattended. Take it yourself, one agent at a time: `sophon agents update <id>`.
 - Update every family agent you have installed in one sitting. In between, Lead Developer 3.0.0 gives a companion below 3.0.0 the brief that 2.x understands and tells you once which agents to update, and a 3.0.0 companion still accepts a 2.x brief. An agent you created locally from these files reports no version and counts as current.
 - Four agents are new: `product-owner`, `product-manager`, `release-engineer` and `agent-engineer`. Install the ones you want with `--allow-delegation-from lead-developer`. Updating never changes delegation settings, so an existing allow list needs them added.
-- The instructions are longer. Each new session of this agent, and each sub-agent run of it, reads about 1,600 more tokens than in 2.x.
+- The instructions are longer. Each new session of this agent, and each sub-agent run of it, reads about 2,300 more tokens than in 2.x.
 - 3.0.0 lists the optional `craft-reference` skill, which returns long reference material on request. Sophon offers to install it; if you decline, the agent works from what it carries.
 - Your own edits to an installed agent pause its updates. Add `--discard-local-changes` to replace them.
 

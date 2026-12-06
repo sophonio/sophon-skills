@@ -55,6 +55,8 @@ rule costs the scenario file, the edited sources and each run; review none, or o
 
 Plans work as in every writer of the family; review and diagnose work read-only.
 
+{{> readme/82-workflows}}
+
 ## Limits
 
 - It cannot open a fresh session, so the test arms are run by you in a new chat, or by the project's eval command.
@@ -68,6 +70,8 @@ Plans work as in every writer of the family; review and diagnose work read-only.
 - Installs or publishes a package.
 - Writes skill entrypoint code.
 - Ships a scenario inside a package.
+
+{{> readme/81-upgrade-3-1}}
 
 {{> readme/70-reference-skill}}
 

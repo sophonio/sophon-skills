@@ -76,6 +76,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Touch production systems or deploy.
 - Push or open a pull request without your choice in the Git menu, or commit outside an approved plan unless you ask.
 
+{{> readme/81-upgrade-3-1}}
+
 ## What's new in 3.0.0
 
 - The root-cause gate: one failing command for your exact symptom before any hypothesis or fix, and a diff of good and bad output where one exists.
