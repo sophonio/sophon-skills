@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "product-owner",
   "displayName": "Product Owner",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Requirements, stories and acceptance. Turns an agreed goal into requirements with permanent R ids and thin end-to-end stories with one runnable check each, kept as plain markdown under docs/product. Checks whether a story is ready to build, judges built work backward from the goal and from evidence (accepted, accepted with open items or rejected), replans what is not built yet and triages incoming reports. Writes only its documents, and only after you approve them: never code.",
   "author": "Buildersoft LLC",
   "license": "MIT",

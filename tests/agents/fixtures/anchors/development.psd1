@@ -180,6 +180,12 @@
     @{ Text = 'supersedes "<mem_ id>"'; In = 'all'; Except = @('artifact-creator') }
     @{ Text = 'review by <date + 90 days>'; In = @('accessibility-reviewer', 'security-reviewer') }
     @{ Text = 'Dashboard → Memory'; In = 'all'; File = 'README' }
+    # 3.1.1 agent-scoped memory (19-memory, artifact-creator role text): every memory.write and memory.list names the agent scope
+    @{ Text = 'scope:"agent"'; In = 'all' }
+    @{ Text = 'Supersede or memory.forget only ids it lists'; In = 'all'; Except = @('artifact-creator') }
+    @{ Text = 'verbatim lines that apply from the user, AGENTS.md, the plan or recalled memory'; In = 'lead' }
+    @{ Text = 'from the spec, the user, project rules, recalled memory'; In = @('lead-developer') }
+    @{ Text = '## What''s new in 3.1.1'; In = 'all'; File = 'README' }
     # 3.1 workflows on request (19b-workflows; per-agent AllowRestrictedMentions) and heartbeats (19c-heartbeat, HEARTBEAT.md)
     @{ Text = '## Workflows on request'; In = @('agent-engineer', 'lead-developer', 'release-engineer') }
     @{ Text = 'info.request "Workflow": [Create and run once (Recommended)] [Create only] [Change something] [Stop]'; In = @('agent-engineer', 'lead-developer', 'release-engineer') }
@@ -232,5 +238,9 @@
     @{ Text = '## Untrusted content, memory and secrets'; File = 'SOUL'; Since = '3.1.0'; Why = 'fragment 13 loses its memory line and becomes Untrusted content and secrets; 19-memory holds recall and capture' }
     @{ Text = 'memory.search only when the request refers to'; File = 'SOUL'; Since = '3.1.0'; Why = '19-memory replaces it: recall before re-deciding, and capture as it happens' }
     @{ Text = 'No file writes and no memory.write'; File = 'SOUL'; Since = '3.1.0'; Why = 'the researcher records under Memory and the library at the root; delegated, it returns Remember: lines' }
+    @{ Text = 'scope:"user"'; File = 'SOUL'; Since = '3.1.1'; Why = 'every memory.write and memory.list uses the agent scope; the user scope is shared by every agent of the user' }
+    @{ Text = '(preference, user)'; File = 'SOUL'; Since = '3.1.1'; Why = '19-memory stores the user''s preferences in the agent scope too' }
+    @{ Text = 'your user memory'; File = 'README'; Since = '3.1.1'; Why = 'security-reviewer records an accepted risk in its own memory' }
+    @{ Text = '(`memory.write`, user scope)'; File = 'README'; Since = '3.1.1'; Why = 'artifact-creator stores preferences in the agent scope' }
   )
 }

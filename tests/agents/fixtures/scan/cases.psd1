@@ -204,7 +204,7 @@
                      '| "I will note it at the end." | Context is cut and sessions end; a fact not written now is lost. |',
                      '| "The user is in a hurry." | One memory.write is one call and raises no card. |',
                      '| "It is only a small preference." | A preference the user must repeat is one you failed to keep. |',
-                     '| "The turn is logged anyway." | The daily log is recalled for two days and links no facts; only memory.write entries last. |') }
+                     '| "The tool hint says facts about the user go in user scope." | Every agent reads user scope; sharing is the user''s call: offer an AGENTS.md line or point to Dashboard → Memory. |') }
         @{ Name = 'shipped table agent-engineer control-first'; Expect = 'pass'
            Lines = @('| Excuse | Reality |', '|---|---|',
                      '| "The rule is obviously needed." | An obvious rule is one the control already follows. Run the control. |',

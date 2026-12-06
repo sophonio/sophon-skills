@@ -2,7 +2,7 @@
 @{
   Id = 'science'
   FamilyMajor = 1
-  FamilyVersion = '1.1.0'
+  FamilyVersion = '1.1.1'
   SophonCli = '^2\.2\.\d+'
   MinSophonVersion = '2.2.0'
   Author = 'Buildersoft LLC'

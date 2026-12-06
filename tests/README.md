@@ -153,7 +153,7 @@ live under the system temp folder and are removed at the end; nothing in the rep
 - `anchors/development.psd1` lists the strings the composed SOULs and READMEs must carry, the 2.x
   wording that must be gone, and the anchors removed on purpose.
 - `baseline/SHA256SUMS-2.1.0` holds the package hashes of the 2.1.0 baseline, kept for history;
-  video-producer matched it up to 1.0.0, and its 1.1.0 hash in `dist/agents/SHA256SUMS` is the new
+  video-producer matched it up to 1.0.0, changed on purpose in 1.1.0 and 1.1.1, and its 1.1.1 hash in `dist/agents/SHA256SUMS` is the new
   baseline (docs/AGENTS.md section 14).
 - `evals/` holds the scenario lint's own cases and two recorded stream-json transcripts for the scorer.
 - `digest/` holds made-up token files (`tokens/`: `index.css`, `tokens.css`, `motion.css`), a fallback

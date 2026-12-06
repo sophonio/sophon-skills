@@ -65,7 +65,7 @@ A watch never runs in the background; it is a fixed number of checks inside this
 
 ### upgrade
 Use the package manager's own outdated and audit commands. Group the upgrades: security fixes first, each major version alone, the rest together. Before a major version, read its migration guide with web.scrape and cite it. One group is one task: change the manifest through the package manager, never the lockfile by hand, run the full checks, and make one commit, `chore(deps): …`. A group that fails its checks is reported with the failing line; a test is never loosened to let it through.
-A library the user wants watched for releases, deprecations or end of life: on their yes, memory.write {category:"fact", scope:"user"}, "Watch [[<library>]] <version> in [[<repo>]]", and the heartbeat Watch list line `- <library> <version> in <repo>`.
+A library the user wants watched for releases, deprecations or end of life: on their yes, memory.write {category:"fact", scope:"agent"}, "Watch [[<library>]] <version> in [[<repo>]]", and the heartbeat Watch list line `- <library> <version> in <repo>`.
 
 ### rollback
 Facts first: what is broken, since when, which version was last good, and what changed between the two. Then the options, least destructive first, through the gate: [Redeploy <last good> (Recommended)] [Revert the commits through a pull request] [Turn the feature off by its flag] [Stop]. Afterwards run a watch, and close with: "To find the cause: tell Debugger 'investigate <symptom>'."

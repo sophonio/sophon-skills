@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "artifact-creator",
   "displayName": "Artifact Creator",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Create polished, grounded reports, explainers, guides, diagrams and presentations across subjects. Works from your brief and evidence, creates an actual artifact when tools permit, and clearly reports checks and limitations.",
   "author": "Buildersoft LLC",
   "license": "Apache-2.0",

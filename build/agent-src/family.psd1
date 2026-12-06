@@ -31,7 +31,7 @@
 @{
   Id = 'development'
   FamilyMajor = 3
-  FamilyVersion = '3.1.0'
+  FamilyVersion = '3.1.1'
   SophonCli = '^2\.2\.\d+'
   MinSophonVersion = '2.2.0'
   Author = 'Buildersoft LLC'
@@ -75,7 +75,7 @@
       @{ Name = 'craft-reference'; MinVersion = '1.0.0'; Fragment = '18-reference-topics'; TopicIndex = 'build/craft-reference/topics.index.json' }
     )
   }
-  FragmentCaps = @{ '18-reference-topics' = 450; '19-memory' = 1850; '19b-workflows' = 1050; '19c-heartbeat' = 750 }
+  FragmentCaps = @{ '18-reference-topics' = 450; '19-memory' = 2000; '19b-workflows' = 1050; '19c-heartbeat' = 750 }
   # Where the tested rules live (docs/plans/2026-11-23-agents-v3-design.md, "The Method registry"): it drives
   # METHOD-CONTROLLER and METHOD-EXCUSES, the control arms (Compose-AgentSouls.ps1 -Omit <rule id>) and the
   # pressure coverage of the scenario lint. Only lead-developer delegates; every other agent but artifact-creator
@@ -224,7 +224,7 @@
       Id = 'artifact-creator'
       DisplayName = 'Artifact Creator'
       SoulCap = 22528
-      RoleCap = 4600
+      RoleCap = 4700
       Writer = $false
       License = 'Apache-2.0'
       Category = 'productivity'

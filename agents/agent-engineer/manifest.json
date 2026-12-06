@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "agent-engineer",
   "displayName": "Agent Engineer",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Designs, writes, tests and reviews the instructions of Sophon agents and skills: SOUL text, TOOLS pins and manifests. Chooses the cheapest form that works, writes the failing scenario before the instruction, compares a control arm with the changed text, and reviews a package against the platform's size and scanner rules. Its diagnose mode reads a finished session and explains its cost, repeated work or a plan that was not followed. Never installs or publishes a package.",
   "author": "Buildersoft LLC",
   "license": "MIT",

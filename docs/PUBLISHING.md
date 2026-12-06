@@ -240,6 +240,12 @@ checklist of [the 3.1.0 design](plans/2026-11-30-agents-platform-features-design
 Video Producer 1.1.0 is a new upload of its own, after `ffmpeg-video` is approved. The science
 family moves to 1.1.0 and stays unpublished until its live evaluation passes.
 
+**Publishing 3.1.1.** The same order as 3.1.0; it replaces 3.1.0 if 3.1.0 was never uploaded. Every
+memory.write moves to Sophon's agent scope ([the 3.1.1 design](plans/2026-12-06-agent-scoped-memory-design.md)),
+with no pin or `requires` change. Run PRS-MC1 to PRS-MC3 live with the `-Omit memory-capture` control arm
+first, then tag `agents-v3.1.1`. Video Producer and the science family move to 1.1.1 (science stays
+unpublished until its live evaluation passes).
+
 ## 8. Releasing a vendored skill (ffmpeg-video)
 
 `ffmpeg-video` ships [kajisho5/ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) unchanged

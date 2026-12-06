@@ -13,7 +13,7 @@ into `.sophon-skill` artifacts, and the docs for publishing them.
 
 ## Agents
 
-The **Buildersoft development family 3.1.0**: twenty `.sophon-agent` packages that work on a
+The **Buildersoft development family 3.1.1**: twenty `.sophon-agent` packages that work on a
 repository the way Claude Code does. They find out what you want before they plan, plan in a
 markdown file you approve, execute it task by task with a live todo list, write the failing test
 first, verify with real commands, commit each verified task on a feature branch and offer a pull
@@ -27,10 +27,11 @@ The twenty-first package, [Artifact Creator](agents/artifact-creator), is a stan
 productivity agent for grounded reports, explainers, guides, diagrams and presentations across
 subjects. It does not delegate or build interactive applications. File creation depends on the
 available tools and permissions; live creation has not been verified for this package.
-All twenty-one are authored by **Buildersoft LLC**, are at version 3.1.0 and require **Sophon 2.2.0+**.
+All twenty-one are authored by **Buildersoft LLC**, are at version 3.1.1 and require **Sophon 2.2.0+**.
 New in 3.1.0: they remember your preferences and decisions in Sophon memory, use your document
 library, three set up Sophon workflows on request and three ship an opt-in heartbeat; see
-[docs/AGENTS.md](docs/AGENTS.md) section 1.
+[docs/AGENTS.md](docs/AGENTS.md) section 1. New in 3.1.1: each agent keeps its own memory (Sophon's agent scope)
+instead of the memory all your agents share.
 
 Every development agent except Artifact Creator lists the optional
 [`craft-reference`](skills/craft-reference) skill (Apache-2.0), which returns long tables,
@@ -83,7 +84,7 @@ maintainer runbook. The skill build/publish scripts remain skill-only.
 
 ## Video agent
 
-**[Video Producer](agents/video-producer)** 1.1.0, the only agent of the separate **video**
+**[Video Producer](agents/video-producer)** 1.1.1, the only agent of the separate **video**
 family. It turns a brief, a script or your own footage into a finished short video: script and
 storyboard for your approval, voice-over, images, clips and music from Sophon's media tools, then
 a local edit, captions, mix, platform checks and render with the
@@ -93,7 +94,7 @@ skill first; the agent's README covers requirements, the isolation trade-off and
 
 ## Science agents
 
-The **science** family 1.1.0 has four agents for computational biomedical questions over public
+The **science** family 1.1.1 has four agents for computational biomedical questions over public
 literature and public or synthetic data: **[Science Lead](agents/science-lead)** (frames the
 question, plans with you, assembles and verifies a traceable evidence bundle),
 **[Literature Researcher](agents/literature-researcher)**, **[Scientific Analyst](agents/scientific-analyst)**

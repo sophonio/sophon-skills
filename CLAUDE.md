@@ -72,14 +72,15 @@ wrapping folder); excludes `__pycache__/`, `dist/`, `.DS_Store`, `Thumbs.db`, `*
 ## Agent packages (`agents/`)
 
 Twenty-six `.sophon-agent` packages in three families, listed in the registry
-`build/agent-src/families.psd1`: **development** 3.1.0 (twenty development agents plus the Artifact
+`build/agent-src/families.psd1`: **development** 3.1.1 (twenty development agents plus the Artifact
 Creator productivity agent, `build/agent-src/family.psd1`, 40 shared fragments beside it),
-**video** 1.1.0 (`video-producer`, `build/agent-src/families/video/family.psd1`, its own `souls/` and
-`fragments/soul/`) and **science** 1.1.0 (`science-lead`, `literature-researcher`,
+**video** 1.1.1 (`video-producer`, `build/agent-src/families/video/family.psd1`, its own `souls/` and
+`fragments/soul/`) and **science** 1.1.1 (`science-lead`, `literature-researcher`,
 `scientific-analyst`, `scientific-reviewer`, `build/agent-src/families/science/family.psd1`; not
 published until a live evaluation passes). Families share no templates or fragments; an id belongs to one family;
 `agents/` holds exactly the union of the rosters. The tools take `-Family <id>` to work on one
 family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
+`docs/plans/2026-12-06-agent-scoped-memory-design.md` (development 3.1.1, video and science 1.1.1),
 `docs/plans/2026-11-30-agents-platform-features-design.md` (development 3.1),
 `docs/plans/2026-11-23-agents-v3-design.md` (development 3.0), `docs/plans/2026-11-15-agents-v2-design.md`,
 `docs/plans/2026-11-15-ffmpeg-video-design.md`, `docs/plans/2026-11-26-sophon-science-design.md`.
@@ -142,7 +143,7 @@ family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
     It rejects the word "sophon" in eval fixture files (escape schema names in fixture JSON as
     `\u0073ophon…`) and accepts only catalogue tool names in `Pass`/`Fail` events (no skill tools).
   - Lost lines: `pwsh -NoProfile -File tests/agents/Compare-AgentSouls.ps1 -Base agents-v2.1.0`
-    (the 2.1.0 baseline, commit `3f052f3`, where the tag is missing); for 3.1.0 use `-Base aa12823`
+    (the 2.1.0 baseline, commit `3f052f3`, where the tag is missing); for 3.1.0 use `-Base aa12823`, for 3.1.1 `-Base 69d410e`
 - **Budgets.** `SoulCap` per tier (lead 65,536 = the platform max; design writers 53,248; writers 46,080;
   readers 30,720; researcher and artifact-creator 22,528) with 5% headroom required at release, and a
   `RoleCap` per agent for its role text (`BUDGET-ROLE`). The SOULs have almost no spare bytes
@@ -156,10 +157,15 @@ family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
   (`-Omit <rule>`) fails. Only lead-developer carries controller text (`METHOD-CONTROLLER`).
 - **Memory.** Fragment `19-memory` (rule `memory-capture`; every development agent but Artifact Creator):
   recall first, then one `memory.write` per fact as it happens, repository, components and libraries as
-  `[[wikilinks]]` (the graph), `supersedes` from `memory.list`; never secrets or file contents. Delegated
+  `[[wikilinks]]` (the graph), `supersedes` from `memory.list`; never secrets or file contents. **Since 3.1.1
+  every agent memory is agent-scoped**: every `memory.write` and `memory.list` in agent text passes
+  `scope:"agent"` (an omitted scope is Sophon's shared user scope; anchor Gone `scope:"user"`), and an agent
+  supersedes or forgets only ids from `memory.list {scope:"agent"}`. The lead quotes recalled memory that
+  applies in a brief's CONSTRAINTS. Platform gaps (shared recall, consolidation into shared memory) are the
+  Sophon follow-ups in `docs/plans/2026-12-06-agent-scoped-memory-design.md`. Delegated
   children write none and return `Remember:` lines in the STATUS block, which the lead stores only when
-  verified; a plan step writes its own. Video and science store preferences and one end-of-task fact,
-  never media, evidence or data. A heartbeat runs as `heartbeat:<agentId>` and reads no chat memory, so
+  verified; a plan step writes its own. Video and science store preferences and one end-of-task fact
+  (agent scope too), never media, evidence or data. A heartbeat runs as `heartbeat:<agentId>` and reads no chat memory, so
   its watch list lives in HEARTBEAT.md.
 - **Tool names must be real.** Write them dotted and exact (`fs.read`, `code.git`, `agent.delegate`);
   the lint checks every name against `build/agent-src/catalog/sophon-tools.psd1`. Denied names
