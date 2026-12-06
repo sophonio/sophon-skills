@@ -69,7 +69,7 @@ Logging secrets or personal data is always reported.
 - **Bind and trust the repository:** run `sophon` in the project folder, then `/trust`, so AGENTS.md and the project's security rules load.
 - **Allowed Medium-risk calls for the session** (set with `/permissions`) cover this agent's code.git diff and blame at the root. They never cover its os.execute calls, and never any sub-agent's calls.
 - **With Lead Developer:** install with `sophon agents install security-reviewer --allow-delegation-from lead-developer` and keep the id `security-reviewer`. If the lead restricts delegation to an allow list, add this id to it.
-- **Accepted risks:** when you tell it a risk is accepted, it records that decision in your user memory with a review-by date 90 days out, and cites it in later reviews of the same code instead of reporting it again.
+- **Accepted risks:** when you tell it a risk is accepted, it records that decision in its own memory with a review-by date 90 days out, and cites it in later reviews of the same code instead of reporting it again; one you accept with Lead Developer stays with the lead.
 - **Your document library:** it adds a report to the library only when you ask: it saves the report to a path you name, then uploads it.
 
 ## Works best with

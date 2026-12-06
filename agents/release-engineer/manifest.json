@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "release-engineer",
   "displayName": "Release Engineer",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Takes a branch that is ready to merge to a released and watched version: a read-only release check, sync and full checks, version and changelog, the pull request, a deploy checklist, a bounded health watch, dependency upgrades and rollback. Follows the project's own release rules, asks separately before every push, tag, publish or deploy, and leaves nothing running unless you ask for a workflow or turn on its heartbeat. As a sub-agent it only prepares and reports.",
   "author": "Buildersoft LLC",
   "license": "MIT",

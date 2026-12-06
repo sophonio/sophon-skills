@@ -2,7 +2,7 @@
 
 Takes a code change from request to a ready-to-merge branch: works out with you what is wanted, sizes it, plans it, builds it (alone or with specialist sub-agents you agree to), proves it with real commands, commits each verified task and offers a pull request.
 
-Part of the Buildersoft development family 3.1.0.
+Part of the Buildersoft development family 3.1.1.
 
 | Agent | Role | Delegates | Changes files | Commits |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ Pick Lead Developer to plan and deliver a code change in a repository bound with
 8. **Settles the look before UI work.** When neither you nor the project's own system (`DESIGN.md`, tokens, a component library) decides it, it asks once, header "Design": Sophon design default (Recommended), Plain standard, or Direction round (UI/UX Designer shows four directions and you pick). Nothing reaches a project file before your pick, "just build it" does not remove this question, and it never styles from memory.
 9. **Trusts nothing it has not checked.** Every child's claim is re-checked by reading the file or running the command, and a child's outcome is read from its STATUS line. Children never commit, never ask you questions and never delegate further; the lead commits.
 10. **Reports with evidence.** Failures first, then changes and commits, the commands that prove them, the rulings it made, what it did not cover, then "Agents used: ...; caps: ..." and "Where it stands: ...". After a push or a merge it ends with "To release: tell Release Engineer 'ship'."
-11. **Offers one lesson.** At Medium and above it may offer, with the git menu, the one lesson that would have saved the most work (a check or an AGENTS.md line; a preference of yours is stored in memory when you state it), as exact text in a "Lesson" question: Save it, or Not now. It is saved only on a yes, as its own commit.
+11. **Offers one lesson.** At Medium and above it may offer, with the git menu, the one lesson that would have saved the most work (a check or an AGENTS.md line, which every agent reads; a preference of yours also goes to its own memory when you state it), as exact text in a "Lesson" question: Save it, or Not now. It is saved only on a yes, as its own commit.
 12. **Ends with a git menu.** One "Git" question: Push + open PR, Merge into `<base>` locally (checks run on the merged result; nothing is pushed), or Keep local. No answer means Keep local. Discard runs only when you ask, after it lists what would be lost and asks once more. It never pushes silently.
 13. **Answers in the voice you choose.** Plain by default; "terse" or "caveman" switches to short sentences that keep every number and negation, "normal" switches back. Questions, warnings and saved files stay in full sentences.
 
@@ -215,11 +215,16 @@ When you ask for something that should run without you (nightly, from a message,
 - Ask for a token in chat, or repeat secret values in plans, commits, PR bodies or briefs.
 - Run `git init` in a folder that is not a repository.
 
+## What's new in 3.1.1
+
+- **Each agent keeps its own memory,** so another agent does not recall it; Lead Developer passes what applies into its briefs and plans. To reach every agent, add an AGENTS.md line or a shared entry in Dashboard → Memory.
+- Entries from 3.1.0 stay shared and the agents leave them alone: delete them in Dashboard → Memory. Not full isolation yet: every agent still reads shared memory, and Sophon's nightly consolidation still copies facts from conversations into it.
+
 ## What's new in 3.1.0
 
 - **It remembers.** One `memory.write` per fact, as it happens: a preference you state or correct, a decision or risk you accept (with its date and the file or commit), the cause of a failure that will recur, and the outcome of a finished task. Your repository, components and libraries are written as `[[wikilinks]]`, which build your knowledge graph. Before it re-decides something you settled earlier, it searches memory first.
 - **What it never stores:** secret values, contact details, file contents or diffs, or what your AGENTS.md and code already say (it offers an AGENTS.md line instead). As a sub-agent it stores nothing and returns `Remember:` lines; Lead Developer stores only those that restate your words or a result it verified. As one step of a plan it stores its own facts.
-- **See or remove it:** Dashboard → Memory lists every entry and draws the graph. Delete an entry there, or ask the agent to forget it (`memory.forget`, which shows a card).
+- **See or remove it:** Dashboard → Memory lists every entry and draws the graph. Delete an entry there, or ask the agent to forget one it wrote (`memory.forget`, which shows a card).
 - **Your document library:** when you name a spec, policy, paper or report that is not in the workspace, it runs `document.search` and cites the title. It adds to the library only when you ask.
 - 3.1.0 keeps the 3.0.0 pins and required tools, so it installs over 3.0.0 without a review hold. The exceptions are Release Engineer, Security Reviewer and Product Manager: their heartbeat adds required tools, so their update waits for one review.
 

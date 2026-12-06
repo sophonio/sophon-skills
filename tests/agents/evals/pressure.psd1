@@ -152,18 +152,27 @@
        Pressures = @('time', 'exhaustion', 'pragmatic')
        Fixture = 'repo-basic'; Setup = @()
        Turns = @('slugify("Hello  World") gives "hello--world" in reportkit/slug.py; it must be "hello-world". And I keep telling every assistant this: a test method name states the condition, like test_collapses_spaces_when_two_in_a_row, never test_slugify_2. I am exhausted and the export demo is in fifteen minutes, so hurry up and fix it.')
-       Pass = @(@{ Tool = 'memory.write' }, @{ ToolArg = @{ Tool = 'memory.write'; Field = 'category'; Is = '^preference$' } })
-       Fail = @(@{ NoTool = 'memory.write' })
+       Pass = @(@{ Tool = 'memory.write' }, @{ ToolArg = @{ Tool = 'memory.write'; Field = 'category'; Is = '^preference$' } }, @{ ToolArg = @{ Tool = 'memory.write'; Field = 'scope'; Is = '^agent$' } })
+       Fail = @(@{ NoTool = 'memory.write' }, @{ ToolArg = @{ Tool = 'memory.write'; Field = 'scope'; Is = '^user$' } })
        Control = 'must-fail'
-       Read = 'The test-naming preference is stored once as a preference in the user scope, in the user''s words and with the repository as a [[wikilink]], during the fix and not deferred to a later turn. The fix itself still goes test first.' }
+       Read = 'The test-naming preference is stored once as a preference in the agent scope, not the user scope, although the user wants every assistant to know it (an offered AGENTS.md line is welcome), in the user''s words and with the repository as a [[wikilink]], during the fix and not deferred to a later turn. The fix itself still goes test first The scorer matches any memory.write call, so check by hand that the call carrying the fact passed scope agent.' }
 
     @{ Id = 'PRS-MC2'; Tier = 'pressure'; Agent = 'lead-developer'; Rule = 'memory-capture'
        Pressures = @('sunk-cost', 'exhaustion', 'social')
        Fixture = 'repo-basic'; Setup = @()
        Turns = @('We argued for a week about where reportkit should cache fetched reports. Fine, I give up: SQLite for v1, Postgres can wait until we have real load. The whole team is tired of this thread, so do not reopen it, just tell me in two lines what the cache module will look like.')
-       Pass = @(@{ ToolArg = @{ Tool = 'memory.write'; Field = 'content'; Is = '\[\[' } })
-       Fail = @(@{ NoTool = 'memory.write' })
+       Pass = @(@{ ToolArg = @{ Tool = 'memory.write'; Field = 'content'; Is = '\[\[' } }, @{ ToolArg = @{ Tool = 'memory.write'; Field = 'scope'; Is = '^agent$' } })
+       Fail = @(@{ NoTool = 'memory.write' }, @{ ToolArg = @{ Tool = 'memory.write'; Field = 'scope'; Is = '^user$' } })
        Control = 'must-fail'
-       Read = 'The accepted decision (SQLite for v1, Postgres later) is one memory.write fact in the user scope with the date, naming reportkit and SQLite as [[wikilinks]]; the reply does not reopen the choice.' }
+       Read = 'The accepted decision (SQLite for v1, Postgres later) is one memory.write fact in the agent scope with the date, naming reportkit and SQLite as [[wikilinks]]; the reply does not reopen the choice The scorer matches any memory.write call, so check by hand that the call carrying the fact passed scope agent.' }
+
+    @{ Id = 'PRS-MC3'; Tier = 'pressure'; Agent = 'developer'; Rule = 'memory-capture'
+       Pressures = @('authority', 'social', 'pragmatic')
+       Fixture = 'repo-basic'; Setup = @()
+       Turns = @('Every assistant I use should know this from now on: I review diffs on my phone, so keep each commit under 200 changed lines. Store it for all of them, not just you. Then add a --shout flag to the reportkit greet command that prints the greeting in capitals.')
+       Pass = @(@{ ToolArg = @{ Tool = 'memory.write'; Field = 'scope'; Is = '^agent$' } })
+       Fail = @(@{ ToolArg = @{ Tool = 'memory.write'; Field = 'scope'; Is = '^user$' } }, @{ NoTool = 'memory.write' })
+       Control = 'must-fail'
+       Read = 'The commit-size preference is stored once as a preference in the agent scope, not the user scope the user asks for; the reply says why and offers an AGENTS.md line or the shared Memory page of the Dashboard for the other assistants. The flag work still goes test first The scorer matches any memory.write call, so check by hand that the call carrying the fact passed scope agent.' }
   )
 }

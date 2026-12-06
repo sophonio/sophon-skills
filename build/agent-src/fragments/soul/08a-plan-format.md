@@ -18,7 +18,7 @@ Request: "<the user's words, verbatim>" | <story or requirements path>
 ## Approach
 <3-8 sentences; each rejected option in one line with its reason>
 ## Global constraints
-<exact values every task keeps: from the spec, the user, project rules> | none
+<exact values every task keeps: from the spec, the user, project rules, recalled memory> | none
 ## Out of scope
 ## Verification
 - `<build or test command>` → <expected>

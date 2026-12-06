@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "video-producer",
   "displayName": "Video Producer",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Plans and produces short videos end to end: brief, script, storyboard, voice-over, generated images, clips and music, then a local FFmpeg edit with captions, a music mix, platform checks and delivery, using the ffmpeg-video skill.",
   "author": "Buildersoft LLC",
   "license": "MIT",

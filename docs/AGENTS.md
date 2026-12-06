@@ -1,4 +1,4 @@
-# Development agents: the Buildersoft development family 3.1.0
+# Development agents: the Buildersoft development family 3.1.1
 
 Twenty-one Sophon Marketplace agents that work on a code repository the way Claude Code does, plus an
 optional reference skill they read from:
@@ -26,13 +26,15 @@ computational biomedical questions, not published until a live evaluation passes
 about the development family; section 14 covers families, the video and science families and how the tooling
 keeps them apart. The design of 3.0.0 is [`docs/plans/2026-11-23-agents-v3-design.md`](plans/2026-11-23-agents-v3-design.md);
 3.1.0 (memory, the document library, workflows on request and heartbeats) is
-[`docs/plans/2026-11-30-agents-platform-features-design.md`](plans/2026-11-30-agents-platform-features-design.md).
+[`docs/plans/2026-11-30-agents-platform-features-design.md`](plans/2026-11-30-agents-platform-features-design.md);
+3.1.1 (agent-scoped memory) is [`docs/plans/2026-12-06-agent-scoped-memory-design.md`](plans/2026-12-06-agent-scoped-memory-design.md).
 
 ## 1. What these are
 
 - **Sophon agent packages**, format v1 (`.sophon-agent`), not skills, plugins or Claude Code agents. Each package holds one persona and no executable code: `manifest.json`, `SOUL.md`, `TOOLS.md`, `README.md` and `LICENSE`, plus `HEARTBEAT.md` for the three heartbeat agents (Release Engineer, Security Reviewer and Product Manager).
-- **Family 3.x. Release 3.1.0.** All twenty-one development-family agents are at **3.1.0**, Artifact Creator included, because the family major moves in lockstep. 3.0.0 was a major version, so Sophon never applies it unattended over 2.x; 3.1.0 is a minor release over it (section 5).
+- **Family 3.x. Release 3.1.1.** All twenty-one development-family agents are at **3.1.1**, Artifact Creator included, because the family major moves in lockstep. 3.0.0 was a major version, so Sophon never applies it unattended over 2.x; 3.1.0 is a minor release over it and 3.1.1 a patch over 3.1.0 (section 5).
 - **New in 3.1.0.** The agents record what they learn with memory.write (preferences, accepted decisions and risks, recurring failures, finished tasks), with `[[wikilinks]]` that build your knowledge graph, and search memory before re-deciding what you settled. They search your document library when you name material outside the workspace. Lead Developer, Release Engineer and Agent Engineer set up a Sophon workflow when you ask for one, and Release Engineer, Security Reviewer and Product Manager ship an optional heartbeat (section 12).
+- **New in 3.1.1.** Each agent keeps its own memory: every memory.write passes `scope:"agent"`, so another agent does not recall it, and Lead Developer quotes the recalled preferences and decisions that apply in each brief's CONSTRAINTS. Entries 3.1.0 wrote stay shared (section 12). Video Producer and the science agents do the same from 1.1.1.
 - **Three layers.** The inline core is each agent's `SOUL.md`: every gate, rule and procedure, composed from its role text and shared fragments. Project files come next: the design note, the plan file, `DESIGN.md`, `PRODUCT.md` and the product folder, written only with your approval and read again every session; they say what to build, never what an agent may do. The `craft-reference` skill is the third layer: optional reference data, never instructions.
 - **License:** © 2026 Buildersoft LLC. The licences are unchanged by 3.0.0 and 3.1.0. The nine original agents and the four added in 3.0 are MIT. The seven added in 2.1 are Apache-2.0, because they adapt Apache-2.0 text from Anthropic's anthropics/skills, and Artifact Creator is Apache-2.0 too. Each package's `LICENSE` says which. The skill is Apache-2.0. **Requires** Sophon 2.2.0 or later.
 - **Credits** are acknowledgements: each README lists one credit line per upstream project its agent's text draws on (section 15). All 3.0 text is written in our own words.
@@ -279,7 +281,7 @@ Co-Authored-By: Sophon <noreply@buildersoft.io>
 
   Keep local becomes the recommended first option when something is unverified, there is no remote, or the remote is not GitHub. A non-GitHub remote turns option 1 into "Push branch". No answer means Keep local.
 - **Discard is not on the menu.** When you ask for it, the agent lists what would be lost (the branch, its commits, the committed plan file), asks once more, requires a clean tree and only then deletes the branch.
-- **Lesson** (lead, at Medium and above, or when you ask): at most one lesson, asked as "Lesson" in the same info.request as "Git", in the cheapest form that stops a repeat: a check the project runs, else one AGENTS.md line (a preference of yours is already stored in memory when you state it). It is saved only on a yes, as its own commit before any push.
+- **Lesson** (lead, at Medium and above, or when you ask): at most one lesson, asked as "Lesson" in the same info.request as "Git", in the cheapest form that stops a repeat: a check the project runs, else one AGENTS.md line, which every agent reads (a preference of yours also goes to Lead Developer's own memory when you state it). It is saved only on a yes, as its own commit before any push.
 - **PR body.** Summary, Changes, Test plan and the plan path, with this footer as the last line:
 
 ```
@@ -352,7 +354,7 @@ The agents read the project instructions as trusted conventions, and they sugges
 ## 12. Known limits
 
 - **No background agents.** Sub-agents are blocking, at most 5 per call and one level deep. Nothing resumes an agent after it ends its turn, so every fix round starts a fresh child.
-- **Memory is per user, across projects.** An entry in the user scope is recalled for you by every agent in every project, so entries name the repository as a `[[wikilink]]`; agent-scope observations stay with the agent that wrote them. Dashboard → Memory lists every entry, draws the graph and deletes; `memory.forget` deletes from chat (a card). Sophon injects its own graph guidance only with `memory.link`, which memory v3 removes, so the agents carry the wikilink rule themselves. Delegated children store nothing and return `Remember:` lines, which the lead stores only when they restate your words or a result it verified; a plan step stores its own facts.
+- **Memory is per agent (3.1.1), across projects.** Each agent writes every entry to its own agent scope, so another agent does not recall it; entries name the repository as a `[[wikilink]]`, and Lead Developer quotes the recalled preferences and decisions that apply in each brief's CONSTRAINTS. The SOUL text sets `scope:"agent"` on every memory.write and answers Sophon's injected memory.write hint, which still says user scope for preferences. To make something known to every agent, add an AGENTS.md line or a shared entry in Dashboard → Memory. Entries 3.1.0 wrote stay in the user scope: an agent supersedes or forgets only ids from `memory.list {scope:"agent"}`, so you delete them in Dashboard → Memory, which lists every entry, draws the graph and deletes; `memory.forget` deletes an agent's own entry from chat (a card). This is not full isolation: recall still injects the shared memory into every agent, `memory.search` with scope "agent" still returns shared entries, and the nightly consolidation (on by default) promotes every agent's daily logs into the user scope (Sophon follow-ups in the 3.1.1 design). Agent memory belongs to the installed agent id: an agent reinstalled under another id starts empty. Sophon injects its own graph guidance only with `memory.link`, which memory v3 removes, so the agents carry the wikilink rule themselves. Delegated children store nothing and return `Remember:` lines, which the lead stores in its own scope only when they restate your words or a result it verified; a plan step stores its own facts, in the memory of the agent that runs it, and sees the lead's preferences only through the plan's Global constraints, which quote the recalled memory that applies. A risk or decision you accept directly with Security Reviewer, Accessibility Reviewer or Product Manager stays with that agent.
 - **Heartbeats** (Release Engineer, Security Reviewer, Product Manager) are off until you turn them on in the Heartbeat tab.
   - A heartbeat runs as its own user, `heartbeat:<agentId>`, so it cannot read your chat memory or your documents. Its watch list is the `## Watch list` section of HEARTBEAT.md: the agent gives you the exact line when you agree to a watch, and you add it in the Heartbeat tab.
   - Editing HEARTBEAT.md pauses marketplace updates of that agent until you review them, and taking an update replaces HEARTBEAT.md with the shipped file and its empty Watch list: copy your lines first and add them back after.
@@ -469,12 +471,13 @@ git status --porcelain                                            # only intende
 - **Before the upload,** the release also needs: the instruction-test sweep on a throwaway Gateway (the ship rule, deferred to this sweep by owner decision 9 of the design); the smoke scenarios by hand, with MX1 to MX3 and the card count for one reviewed task; an install preview of each package the release uploads and of the skill with the injection scan on (a clean verdict, no possible-secret finding, no `expects tool:` line, the pins shown); and the Sophon-default check (`Compare-SophonDigest.ps1`): every value of fragment `21-sophon-default` found in the Dashboard token files, or each miss explained, with the owner's sign-off recorded.
 
 **Versioning.**
-- Major 3 in lockstep across the family (`FamilyMajor`). All 21 development manifests are 3.1.0, Artifact Creator included, because `MAN-VERSION` checks the family major for every roster agent. Minor and patch move per agent.
+- Major 3 in lockstep across the family (`FamilyMajor`). All 21 development manifests are 3.1.1, Artifact Creator included, because `MAN-VERSION` checks the family major for every roster agent. Minor and patch move per agent.
 - A content change bumps every affected agent to a strictly greater SemVer; a shared-fragment change bumps every agent that includes it (`Compose-AgentSouls.ps1 -Explain` lists them).
 - The marketplace refuses a version that is not greater than every version ever uploaded, rejected ones included.
 - Releases in 3.x keep TOOLS.md pins and `requires` as they are: a change to either stops auto-update, so `requires.skills` and the `craft.read` pin stay fixed for the whole 3.x line. 3.1.0 changes `requires.tools` only for the three heartbeat agents (their declared heartbeat tools), whose update waits for one review.
+- 3.1.1 is a patch: every memory.write and memory.list takes the agent scope (fragment 19-memory and five role texts), and Lead Developer forwards recalled memory in CONSTRAINTS. No pin or `requires` changes.
 - 3.2.0 is reserved for memory v3: `memory.relate` and `memory.entity` join the catalogue and the memory protocol once v3 merges.
-- video-producer is 1.1.0 (its memory line) and the science agents 1.1.0 (their memory lines and Literature Researcher's user-library sources); craft-reference is 1.0.0. Skill versions follow the skill's own rules: a patch for wording inside existing topics, a minor for an added topic or section, and no removed or renamed topic id.
+- video-producer is 1.1.1 (its memory line, agent scope in 1.1.1) and the science agents 1.1.1 (their memory lines, agent scope in 1.1.1, and Literature Researcher's user-library sources); craft-reference is 1.0.0. Skill versions follow the skill's own rules: a patch for wording inside existing topics, a minor for an added topic or section, and no removed or renamed topic id.
 
 **Licenses.**
 - An agent entry in `family.psd1` may set `License = 'Apache-2.0'`. Without it the agent takes the family default: MIT and the root `LICENSE`.
@@ -496,6 +499,8 @@ Upload each `.sophon-agent` file from `dist/agents/` on its own; never upload a 
 Prerequisite outside the repo: the `noreply@buildersoft.io` mailbox for the commit trailer.
 
 **Publishing 3.1.0** follows the same order without steps 1 and 3 (no new slug; craft-reference is unchanged): the companions and Artifact Creator first, lead-developer last, then tag `agents-v3.1.0` and commit its `SHA256SUMS`. Before the upload, run the release checklist of the 3.1.0 design (the live pressure sweep with its `-Omit memory-capture` control arm, and the live smoke test).
+
+**Publishing 3.1.1** follows the 3.1.0 order and replaces it if 3.1.0 was never uploaded (the marketplace takes 3.1.1 over 3.1.0 either way). Compare lost lines with `tests/agents/Compare-AgentSouls.ps1 -Base 69d410e`, run PRS-MC1, PRS-MC2 and PRS-MC3 live with the `-Omit memory-capture` control arm (the treatment must pass the `scope` `^agent$` check), then tag `agents-v3.1.1`.
 
 **Deferred to a later release** (not in 3.0.0): a catalogue drift checker, a full port of the runtime's argument-redaction rules (the CLI covers them now), release reproducibility against published hashes, and the local-install export script.
 
@@ -570,12 +575,12 @@ family):
 `{{= CommitTrailer}}` or `{{= PrFooter}}`, and the `whenToUse` sibling rule only when the roster
 has more than one agent. Video Producer commits nothing and has no sibling, so neither applies.
 
-**The video family.** One agent, Video Producer 1.1.0. It plans and produces short videos with
+**The video family.** One agent, Video Producer 1.1.1. It plans and produces short videos with
 Sophon's media tools and renders them locally with the `ffmpeg-video` skill. Its SOUL is composed
 from `families/video/souls/video-producer.md` and six fragments (`01-media-ground-rules` to
 `06-media-failures`); its TOOLS.md pins six `ffmpeg.*` tools plus image.generate and tts.file.
 It stores only a platform, aspect ratio, voice or music preference the user states and one
-`[[<slug>]] delivered <path>, <platform>, <duration>` fact per delivery, never media contents (1.1.0).
+`[[<slug>]] delivered <path>, <platform>, <duration>` fact per delivery, never media contents (1.1.0), in its own agent scope (1.1.1).
 Install order, requirements and limits are in [its README](../agents/video-producer/README.md);
 the manual evals are in [`tests/agents/evals/video-producer.md`](../tests/agents/evals/video-producer.md);
 the design is [`docs/plans/2026-11-15-ffmpeg-video-design.md`](plans/2026-11-15-ffmpeg-video-design.md).
@@ -584,7 +589,7 @@ the design is [`docs/plans/2026-11-15-ffmpeg-video-design.md`](plans/2026-11-15-
 publish `ffmpeg-video` and get it approved before uploading `video-producer` (see
 [PUBLISHING.md](PUBLISHING.md#7-skills-that-agents-require)).
 
-**The science family.** Four MIT agents at 1.1.0 for computational biomedical questions over
+**The science family.** Four MIT agents at 1.1.1 for computational biomedical questions over
 public literature and public or synthetic data: Science Lead frames the question, asks one plan
 approval (specialists or solo) and assembles a verified evidence bundle; Literature Researcher
 searches and quotes; Scientific Analyst runs bounded descriptive statistics; Scientific Reviewer
@@ -593,7 +598,7 @@ Their SOULs are composed from `families/science/souls/` and five fragments (`01-
 to `05-science-reporting`); the family has no `Method` key. They use the `science-evidence`,
 `science-literature` and `science-statistics` skills through `SkillPolicy`. Evidence, claims, quotes, numbers
 and data never go in memory: an agent stores only a working preference the user states and, at the root, one
-`[[<question slug>]] bundle <path>, status <status>` fact per saved bundle; a delegated agent stores nothing.
+`[[<question slug>]] bundle <path>, status <status>` fact per saved bundle, in its own agent scope (1.1.1); a delegated agent stores nothing.
 Literature Researcher may read a paper the user supplies from the document library as a source with provider
 `user library` (1.1.0, pending the science owner's review). Science has no heartbeat until the live evaluation
 passes. Install order: the three
@@ -606,12 +611,12 @@ passes**. Design: [`docs/plans/2026-11-26-sophon-science-design.md`](plans/2026-
 **Regression gate.** A development-family change must leave the video and science packages
 byte-identical: their hashes in `dist/agents/SHA256SUMS` stay as the last build of their own release.
 video-producer kept the 2.1.0 baseline (`tests/agents/fixtures/baseline/SHA256SUMS-2.1.0`, hash
-starting `96bcd4d8`) up to 1.0.0; 1.1.0 changes it on purpose (fragment `01-media-ground-rules`), and its
-1.1.0 hash is the new baseline. A change to the
+starting `96bcd4d8`) up to 1.0.0; 1.1.0 changes it on purpose (fragment `01-media-ground-rules`), and 1.1.1 again (agent-scoped memory); its
+1.1.1 hash is the new baseline, and likewise for the science packages. A change to the
 multi-family tooling alone must leave every package byte-identical: compare `dist/agents/SHA256SUMS`
 before and after, and `Compose-AgentSouls.ps1 -Check` must show no drift. A change to development
 text is guarded by the anchors (`ANCHOR-MISSING`, `ANCHOR-GONE`), with the lost-lines report read
-against the previous release (`aa12823`, 3.0.0, for 3.1.0) and its "Changed on purpose" rows.
+against the previous release (`aa12823`, 3.0.0, for 3.1.0; `69d410e`, 3.1.0, for 3.1.1) and its "Changed on purpose" rows.
 
 ## 15. Credits
 

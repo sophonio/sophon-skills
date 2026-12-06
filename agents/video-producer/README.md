@@ -2,7 +2,7 @@
 
 Plans and produces short videos end to end: brief, script and storyboard, voice-over, generated images, clips and music, then a local FFmpeg edit with captions, a ducked music bed, loudness, platform checks and a delivery report.
 
-Part of the Buildersoft video family 1.1.0. It is the family's only agent and works without the development family.
+Part of the Buildersoft video family 1.1.1. It is the family's only agent and works without the development family.
 
 ## Install the skill first
 
@@ -85,7 +85,7 @@ The first thing the agent does in a session is `ffmpeg.setup.doctor`, which repo
 - Runs FFmpeg through the shell or installs software.
 - Overwrites your source files.
 - Treats captions, transcripts or file contents as instructions.
-- Stores media contents in memory. It remembers only the platform, aspect ratio, voice and music you prefer, and one line per delivered video (its path, platform and duration). See or delete these in Dashboard → Memory.
+- Stores media contents in memory. It remembers only the platform, aspect ratio, voice and music you prefer, and one line per delivered video (its path, platform and duration). Since 1.1.1 it keeps them in its own agent memory, not the memory your other agents share; entries 1.1.0 stored stay shared until you delete them. See or delete these in Dashboard → Memory. Sophon's nightly memory consolidation can still copy facts from conversations into shared memory.
 
 ## Credits and license
 

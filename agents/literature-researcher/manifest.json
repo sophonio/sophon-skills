@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "literature-researcher",
   "displayName": "Literature Researcher",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Searches and screens public scientific literature and returns traceable sources and quoted claim candidates.",
   "author": "Buildersoft LLC",
   "license": "MIT",

@@ -34,9 +34,13 @@ TOOLS.md pins canvas.render, document.read, document.retrieve, document.search, 
 
 Install with `sophon agents install artifact-creator` and pick it with `/agent artifact-creator`. It uses no optional skill.
 
+## What's new in 3.1.1
+
+- Its memory is its own: a preference it stores goes to its agent memory, so your other agents do not recall it. Entries from 3.1.0 stay shared, and it is told to leave them alone: delete them in Dashboard → Memory. Not full isolation yet: every agent still reads shared memory, and Sophon's nightly memory consolidation still copies facts from conversations into it.
+
 ## What's new in 3.1.0
 
-- It remembers a format, tone or audience preference you state (`memory.write`, user scope) and never the contents of your documents. Dashboard → Memory lists every entry; delete one there or ask the agent to forget it (`memory.forget`, which shows a card).
+- It remembers a format, tone or audience preference you state (`memory.write`, agent scope since 3.1.1) and never the contents of your documents. Dashboard → Memory lists every entry; delete one there or ask the agent to forget one it wrote (`memory.forget`, which shows a card).
 - 3.1.0 keeps the 3.0.0 pins and required tools, so it installs over 3.0.0 without a review hold.
 
 ## What's new in 3.0.0
