@@ -181,17 +181,8 @@ try:
         bin_dir = make_fake_bin(data.root / "fake")
         # another call finishes the same output after this one resolved its paths: the fake's
         # -version run (the bridge's preflight) writes it, so upstream refuses with output_exists
-        fake = bin_dir / "fake_ff.py"
-        marker = '    if "-version" in ARGS or "--version" in ARGS:\n'
-        source = fake.read_text(encoding="utf-8")
-        check("the fake has the -version branch to hook", marker in source)
-        fake.write_text(source.replace(marker, marker + (
-            '        race = os.environ.get("FAKE_RACE_PATH")\n'
-            '        if race and not os.path.exists(race):\n'
-            '            with open(race, "wb") as fh:\n'
-            '                fh.write(b"another call")\n'), 1), encoding="utf-8", newline="\n")
         target = data.output_root / "raced" / "final.mp4"
-        env = env_for(data, bin_dir, FAKE_FF_VERSION="7.1", FAKE_RACE_PATH=target)
+        env = env_for(data, bin_dir, FAKE_FF_VERSION="7.1", FAKE_FF_RACE_PATH=target)
         doc, out, err, rc = run_process(data, home, {"tool": "ffmpeg.edit.cut", "input": str(clip), "output": "raced/final.mp4",
                                                      "start": "1", "end": "2"}, env=env)
         reason = (((doc or {}).get("upstream") or {}).get("error") or {}).get("reason")
