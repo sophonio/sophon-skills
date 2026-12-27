@@ -10,7 +10,8 @@ Runs on Windows and POSIX without FFmpeg. Every call goes through the real Sopho
   structured TIMEOUT well inside the limit, with no partial output, no lock or hidden sibling
   of this run, no temp folder and no fake process left behind, while an older lock is kept;
 - a render whose check stage fails keeps the finished file and names it in `kept`, and a second
-  identical use_cache render hits the stage cache;
+  identical use_cache render hits the stage cache, also when only the second one overwrites, while
+  one without overwrite is still refused;
 - an output another call wrote after this one resolved its paths is refused (output_exists) and
   left alone.
 
@@ -170,28 +171,26 @@ try:
 
         project = {"clips": [{"src": str(clip)}, {"src": str(clip)}], "output": "cached/final.mp4"}
         hits = []
-        for _ in range(2):
-            doc, out, err, rc = run_process(data, home, {"tool": "ffmpeg.project.render", "project_json": json.dumps(project),
-                                                         "use_cache": True, "overwrite": True}, env=env, timeout=300)
+        for again in ({}, {"overwrite": True}):  # as in use: the first render has nothing to overwrite
+            doc, out, err, rc = run_process(data, home, dict({"tool": "ffmpeg.project.render", "project_json": json.dumps(project),
+                                                              "use_cache": True}, **again), env=env, timeout=300)
             hits.append(((doc or {}).get("result") or {}).get("cache", {}).get("hits") if doc and doc.get("ok") else out[:300])
         check("use_cache: the second identical render reuses the finished join stage", hits[0] == [] and hits[1] == ["join"], hits)
+        cached = data.output_root / "cached" / "final.mp4"
+        cached.write_bytes(b"the user's own edit")
+        doc, out, err, rc = run_process(data, home, {"tool": "ffmpeg.project.render", "project_json": json.dumps(project),
+                                                     "use_cache": True}, env=env, timeout=300)
+        check("... and a cached render without overwrite still refuses an existing output (output_exists)",
+              (((doc or {}).get("upstream") or {}).get("error") or {}).get("reason") == "output_exists", out[:500])
+        check("... and leaves that file alone", cached.read_bytes() == b"the user's own edit")
 
     with FakeDataDir() as data:
         home = data.install("ffmpeg-video")
         bin_dir = make_fake_bin(data.root / "fake")
         # another call finishes the same output after this one resolved its paths: the fake's
         # -version run (the bridge's preflight) writes it, so upstream refuses with output_exists
-        fake = bin_dir / "fake_ff.py"
-        marker = '    if "-version" in ARGS or "--version" in ARGS:\n'
-        source = fake.read_text(encoding="utf-8")
-        check("the fake has the -version branch to hook", marker in source)
-        fake.write_text(source.replace(marker, marker + (
-            '        race = os.environ.get("FAKE_RACE_PATH")\n'
-            '        if race and not os.path.exists(race):\n'
-            '            with open(race, "wb") as fh:\n'
-            '                fh.write(b"another call")\n'), 1), encoding="utf-8", newline="\n")
         target = data.output_root / "raced" / "final.mp4"
-        env = env_for(data, bin_dir, FAKE_FF_VERSION="7.1", FAKE_RACE_PATH=target)
+        env = env_for(data, bin_dir, FAKE_FF_VERSION="7.1", FAKE_FF_RACE_PATH=target)
         doc, out, err, rc = run_process(data, home, {"tool": "ffmpeg.edit.cut", "input": str(clip), "output": "raced/final.mp4",
                                                      "start": "1", "end": "2"}, env=env)
         reason = (((doc or {}).get("upstream") or {}).get("error") or {}).get("reason")

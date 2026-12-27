@@ -12,6 +12,8 @@ Behaviour comes from the environment of the call:
     FAKE_FF_HANG=1    an encoding ffmpeg run writes a few bytes to its output and then hangs
     FAKE_FF_PIDFILE   where a hanging run writes its pid
     FAKE_FF_LOG       append one JSON line per invocation (name and argv)
+    FAKE_FF_RACE_PATH a -version run writes b"another call" there if the file is absent, as another
+                      call finishing the same output would
 
 A hanging run closes its standard handles first and exits once its parent is gone, so a test
 on Windows (where killing the .cmd shim leaves its Python child behind) is not left waiting on
@@ -173,6 +175,10 @@ def main():
         with open(log, "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"name": NAME, "argv": ARGS}) + "\n")
     if "-version" in ARGS or "--version" in ARGS:
+        race = os.environ.get("FAKE_FF_RACE_PATH")
+        if race and not os.path.exists(race):
+            with open(race, "wb") as fh:
+                fh.write(b"another call")
         sys.stdout.write(version_text())
         return 0
     for flag in ("-encoders", "-decoders", "-filters", "-muxers", "-formats", "-bsfs", "-pix_fmts", "-hwaccels"):

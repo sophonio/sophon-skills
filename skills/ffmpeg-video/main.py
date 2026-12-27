@@ -26,12 +26,12 @@ sys.dont_write_bytecode = True
 # --- GENERATED CONSTANTS BEGIN ---
 # Written by build/ffmpeg-video/generate.py; edit policy.json or manifest.base.json instead.
 SKILL_NAME = "ffmpeg-video"
-SKILL_VERSION = "1.0.0"
+SKILL_VERSION = "1.0.1"
 VENDOR_TAG = "v3.9.2"
 VENDOR_COMMIT = "3f8ba63cc8eb991c1730d57b0215e6127765399a"
-VENDOR_LOCK_SHA256 = "b9bfdd058d2430721fb03e312e782653bb10afb3a389e599288cc85b7c8fa35c"
+VENDOR_LOCK_SHA256 = "4a863179bf6199c140f70fe52302387a0f7e8c75f66a74fc4e3d782a64caa3ea"
 # sha256 of lib/bridge.py; main.py loads no bridge whose bytes differ (rerun generate.py after editing it)
-BRIDGE_SHA256 = "6163bbfa9867516c9e08d5d827d3f68012648920a8c4547dd344c1ae1a4ef3d5"
+BRIDGE_SHA256 = "6f1bee86ce692e86b38e9c777de3d72ada31659b58cec3c73d81e8a931e3c08b"
 TOOLS = [
     "ffmpeg.inspect.probe",
     "ffmpeg.inspect.cropdetect",
