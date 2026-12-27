@@ -17,7 +17,7 @@
     "id": "design-sophon-components",
     "family": "design",
     "title": "Sophon default: archetypes, layout and components",
-    "maxBytes": 8192,
+    "maxBytes": 7680,
     "originalOrAdapted": "original",
     "sources": [],
     "usedBy": [
@@ -28,7 +28,7 @@
     "id": "design-schools",
     "family": "design",
     "title": "Design schools: six recipes in one anatomy",
-    "maxBytes": 11264,
+    "maxBytes": 8192,
     "originalOrAdapted": "adapted",
     "sources": [
       "webDesignEngineer"
@@ -42,7 +42,7 @@
     "id": "design-open-systems",
     "family": "design",
     "title": "Open design systems: five recipes",
-    "maxBytes": 9216,
+    "maxBytes": 8704,
     "originalOrAdapted": "original",
     "sources": [],
     "usedBy": [
@@ -69,7 +69,7 @@
     "id": "design-generated-defaults",
     "family": "design",
     "title": "Generated-looking defaults: the dated catalogue",
-    "maxBytes": 11264,
+    "maxBytes": 8704,
     "originalOrAdapted": "adapted",
     "sources": [
       "anthropicSkills",
@@ -90,7 +90,7 @@
     "id": "design-critique-rubric",
     "family": "design",
     "title": "Critique rubric: heuristics, personas, severities",
-    "maxBytes": 7168,
+    "maxBytes": 6400,
     "originalOrAdapted": "adapted",
     "sources": [
       "impeccable",
@@ -104,7 +104,7 @@
     "id": "design-refinement-verbs",
     "family": "design",
     "title": "Refinement verbs: bolder, quieter, distill, polish",
-    "maxBytes": 5120,
+    "maxBytes": 4096,
     "originalOrAdapted": "adapted",
     "sources": [
       "impeccable"
@@ -117,7 +117,7 @@
     "id": "design-motion",
     "family": "design",
     "title": "Motion: purpose, durations, easing, reduced motion",
-    "maxBytes": 5120,
+    "maxBytes": 4608,
     "originalOrAdapted": "adapted",
     "sources": [
       "emilSkills",
@@ -224,7 +224,7 @@
     "id": "product-brief",
     "family": "product",
     "title": "Product brief and PRODUCT.md skeletons",
-    "maxBytes": 4096,
+    "maxBytes": 3328,
     "originalOrAdapted": "adapted",
     "sources": [
       "pmSkills"
@@ -237,7 +237,7 @@
     "id": "product-prd",
     "family": "product",
     "title": "Lean PRD: sections, id forms, examples",
-    "maxBytes": 5120,
+    "maxBytes": 4352,
     "originalOrAdapted": "adapted",
     "sources": [
       "bmadMethod",
@@ -276,7 +276,7 @@
     "id": "product-tickets",
     "family": "product",
     "title": "Tickets: requirements and story files, status words, id chain",
-    "maxBytes": 5120,
+    "maxBytes": 4608,
     "originalOrAdapted": "adapted",
     "sources": [
       "specKit",
@@ -468,7 +468,8 @@
     "usedBy": [
       "researcher",
       "developer",
-      "mcp-integration-engineer"
+      "mcp-integration-engineer",
+      "platform-engineer"
     ]
   },
   {
@@ -486,6 +487,35 @@
     ]
   },
   {
+    "id": "eng-migration-safety",
+    "family": "engineering",
+    "title": "Migration safety: expand, backfill, contract",
+    "maxBytes": 5120,
+    "originalOrAdapted": "original",
+    "sources": [],
+    "usedBy": [
+      "developer",
+      "code-reviewer",
+      "software-architect",
+      "release-engineer",
+      "platform-engineer"
+    ]
+  },
+  {
+    "id": "eng-legacy-code",
+    "family": "engineering",
+    "title": "Legacy code: changing what has no tests",
+    "maxBytes": 5120,
+    "originalOrAdapted": "original",
+    "sources": [],
+    "usedBy": [
+      "developer",
+      "qa-engineer",
+      "software-architect",
+      "code-reviewer"
+    ]
+  },
+  {
     "id": "release-ship",
     "family": "release",
     "title": "Shipping: version places, changelog forms, pre-ship checks",
@@ -500,7 +530,7 @@
     "id": "release-deploy-rollback",
     "family": "release",
     "title": "Deploy and rollback: checklists and health signals",
-    "maxBytes": 5120,
+    "maxBytes": 4352,
     "originalOrAdapted": "adapted",
     "sources": [
       "gstack",
@@ -514,7 +544,7 @@
     "id": "agent-pressure-tests",
     "family": "agent",
     "title": "Pressure tests: scenario format, pressures, run tables",
-    "maxBytes": 5120,
+    "maxBytes": 4352,
     "originalOrAdapted": "adapted",
     "sources": [
       "superpowers"
@@ -540,7 +570,7 @@
     "id": "agent-package-facts",
     "family": "agent",
     "title": "Sophon package facts: files, limits, scanner families",
-    "maxBytes": 3072,
+    "maxBytes": 5376,
     "originalOrAdapted": "original",
     "sources": [],
     "usedBy": [

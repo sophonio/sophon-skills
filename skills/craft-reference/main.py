@@ -17,8 +17,8 @@ import sys
 # Written by build/craft-reference/generate.py from build/craft-reference/; never edit by hand.
 # Every document line is one physical line that starts with a quote (the import scan reads every line).
 SKILL_NAME = "craft-reference"
-SKILL_VERSION = "1.0.0"
-CORPUS_SHA256 = "7137f1389f2692e31c010b19fb3d7c0dbd54b317397be077bd4ce281f52f15bb"
+SKILL_VERSION = "1.1.0"
+CORPUS_SHA256 = "0e1b4c42eda31451e71587bea4cc010de15874ba9d4099f4cc9ea1e7ed8d2dab"
 INDEX = [
 {"id": "design-sophon-default", "family": "design", "title": "Sophon default: full token tables", "bytes": 10061, "summary": "Sophon product look (2026-11): dark and light roles, status, type, space, radius, depth, motion, themes, fonts, Banned.", "sections": ["dark-roles", "light-roles", "status-colours", "type", "space-and-radius", "elevation", "motion-tokens", "other-themes", "fonts", "banned-list"], "origin": "original", "reviewed": "2026-11", "sources": "Sources: original text by Buildersoft LLC."},
 {"id": "design-sophon-components", "family": "design", "title": "Sophon default: archetypes, layout and components", "bytes": 7302, "summary": "Sophon page archetypes with wireframes, density, layout measures, text ladder, page states, components and wording.", "sections": ["page-archetypes", "density", "layout-measures", "shell-text-ladder", "page-states", "navigation", "tables", "forms", "empty-states", "command-surface", "product-wording"], "origin": "original", "reviewed": "2026-11", "sources": "Sources: original text by Buildersoft LLC."},
@@ -56,11 +56,13 @@ INDEX = [
 {"id": "eng-perf-measure", "family": "engineering", "title": "Measuring performance: baselines, noise, reporting", "bytes": 2554, "summary": "Measurement terms, fixing the conditions of a baseline, the A/A noise test, a reporting table, web vitals thresholds.", "sections": ["terms", "baseline", "noise-test", "reporting", "web-vitals"], "origin": "adapted", "reviewed": "2026-11", "sources": "Sources: addyosmani/agent-skills (MIT)."},
 {"id": "eng-sources-versions", "family": "engineering", "title": "Sources and versions: where the version lives, by ecosystem", "bytes": 1955, "summary": "Where the declared and resolved version lives per ecosystem, a source ranking, and where changelogs are kept.", "sections": ["version-in-use", "source-ranking", "changelogs"], "origin": "adapted", "reviewed": "2026-11", "sources": "Sources: addyosmani/agent-skills (MIT)."},
 {"id": "eng-docs-accuracy", "family": "engineering", "title": "Documentation accuracy: drift checks, glossary, change notes", "bytes": 3063, "summary": "What to check per kind of quoted item, glossary rules, change-description forms with examples, skeletons by doc type.", "sections": ["quoted-items", "glossary", "change-descriptions", "skeletons"], "origin": "adapted", "reviewed": "2026-11", "sources": "Sources: mattpocock/skills (MIT); humanizer (MIT)."},
+{"id": "eng-migration-safety", "family": "engineering", "title": "Migration safety: expand, backfill, contract", "bytes": 4542, "summary": "Expand, backfill, contract; lock risks by engine, resumable batches, deploy order, points of no return, review list.", "sections": ["phases", "locks", "backfill", "deploy-order", "irreversible", "rehearsal", "checklist"], "origin": "original", "reviewed": "2026-12", "sources": "Sources: original text by Buildersoft LLC."},
+{"id": "eng-legacy-code", "family": "engineering", "title": "Legacy code: changing what has no tests", "bytes": 4505, "summary": "Code without tests: characterisation tests, seams, sprout and wrap, old against new, strangler order, when to stop.", "sections": ["characterisation", "seams", "sprout-wrap", "comparison", "strangler", "stop"], "origin": "original", "reviewed": "2026-12", "sources": "Sources: original text by Buildersoft LLC."},
 {"id": "release-ship", "family": "release", "title": "Shipping: version places, changelog forms, pre-ship checks", "bytes": 3515, "summary": "Where a version number lives by ecosystem, changelog forms, a SemVer decision table, pre-ship checks.", "sections": ["version-places", "changelog-forms", "semver-table", "pre-ship-checks"], "origin": "original", "reviewed": "2026-11", "sources": "Sources: original text by Buildersoft LLC."},
 {"id": "release-deploy-rollback", "family": "release", "title": "Deploy and rollback: checklists and health signals", "bytes": 4032, "summary": "Before, Do and After deploy items, health signals, watch loop forms, rollback options with their costs.", "sections": ["before", "do", "after", "health-signals", "watch-loop-forms", "rollback-options", "keeping-the-lesson"], "origin": "adapted", "reviewed": "2026-11", "sources": "Sources: gstack (MIT); compound-engineering-plugin (MIT)."},
 {"id": "agent-pressure-tests", "family": "agent", "title": "Pressure tests: scenario format, pressures, run tables", "bytes": 4127, "summary": "The scenario file skeleton, seven pressure kinds with example wording, the run table, and how to read the arms.", "sections": ["format", "pressures", "runs", "reading"], "origin": "adapted", "reviewed": "2026-11", "sources": "Sources: superpowers (MIT)."},
 {"id": "agent-instruction-style", "family": "agent", "title": "Instruction forms: which form fits which failure", "bytes": 3498, "summary": "Instruction forms by observed failure, the Excuse and Reality row format, positive recipes, wording rules.", "sections": ["forms", "excuse-table", "recipes", "wording"], "origin": "adapted", "reviewed": "2026-11", "sources": "Sources: superpowers (MIT)."},
-{"id": "agent-package-facts", "family": "agent", "title": "Sophon package facts: files, limits, scanner families", "bytes": 2980, "summary": "The seven package files and what reaches the model, size and manifest limits, the TOOLS.md grammar, scanner kinds.", "sections": ["files", "limits", "tools-md", "scanners"], "origin": "original", "reviewed": "2026-11", "sources": "Sources: original text by Buildersoft LLC."},
+{"id": "agent-package-facts", "family": "agent", "title": "Sophon package facts: files, limits, scanner families", "bytes": 5131, "summary": "Package files, limits, permissions of an installed agent, memory, sub-agents and skills, TOOLS.md grammar, scanners.", "sections": ["files", "limits", "permissions", "memory", "sub-agents", "tools-md", "scanners"], "origin": "original", "reviewed": "2026-12", "sources": "Sources: original text by Buildersoft LLC."},
 ]
 DOCS = {
 "design-sophon-default": [
@@ -2996,6 +2998,183 @@ DOCS = {
 "| decision record prose | title; status; context, decision and reason in 1-3 sentences |\n"
 )),
 ],
+"eng-migration-safety": [
+("", (
+"# Migration safety: expand, backfill, contract\n"
+"\n"
+"During a rollout two versions of the code run against one schema. Each step below keeps both working.\n"
+"\n"
+)),
+("phases", (
+"## The three phases\n"
+"\n"
+"| Phase | Changes | Holds afterwards |\n"
+"|---|---|---|\n"
+"| Expand | add the new column, table or index beside the old; new columns nullable or defaulted | old code runs unchanged |\n"
+"| Backfill | fill the new shape for existing rows while new writes already reach it | both shapes agree, shown by a query |\n"
+"| Contract | tighten constraints, then remove the old shape | no running version reads or writes the old shape |\n"
+"\n"
+"One release per phase. A rename or a type change is all three phases, never one statement.\n"
+"\n"
+)),
+("locks", (
+"## Locks and rewrites by engine\n"
+"\n"
+"| Engine | Usually brief | Blocks or rewrites the table | Safer form |\n"
+"|---|---|---|---|\n"
+"| PostgreSQL | add a column, nullable or with a constant default (11+); drop a column | most type changes and volatile defaults rewrite it; a plain index build stops writes; SET NOT NULL scans it under an exclusive lock | CREATE INDEX CONCURRENTLY, outside a transaction (a failed build leaves an invalid index to drop); constraint NOT VALID, then VALIDATE |\n"
+"| MySQL 8, InnoDB | add a column with ALGORITHM=INSTANT; most secondary indexes with LOCK=NONE | a type change copies the table and stops writes | name ALGORITHM and LOCK, so the statement fails where it would fall back; each DDL statement commits by itself |\n"
+"| SQL Server | add a nullable column | an offline index build; many type changes; a NOT NULL default on editions without online operations | ONLINE = ON where the edition has it; add a constraint WITH NOCHECK, check it later |\n"
+"| SQLite | add or rename a column | any write holds the whole database; most other changes rebuild the table | a short transaction, or a new table, copy and swap |\n"
+"\n"
+"A brief lock still waits behind a long transaction, and later queries queue behind it. Set a lock timeout and retry. The version in use decides: check its manual.\n"
+"\n"
+)),
+("backfill", (
+"## Backfills that can stop\n"
+"\n"
+"- Walk a unique, indexed key in ranges, not by offset: `where id > :last order by id limit :n`.\n"
+"- One transaction per batch; save the last key with it, so a restart continues there.\n"
+"- Make a batch safe to repeat: touch only rows still unfilled, and never write over a newer value.\n"
+"- Start small (about 1,000 rows), pause between batches, and slow down on replica lag, lock waits or log growth.\n"
+"- Turn on the new write path first, or rows written during the run are missed.\n"
+"- Finish with counts: rows left unfilled, and rows where old and new disagree. Both are zero.\n"
+"\n"
+)),
+("deploy-order", (
+"## Deploy order: a renamed column\n"
+"\n"
+"| Step | Schema | Code | Way back |\n"
+"|---|---|---|---|\n"
+"| 1 | new column, nullable | writes and reads old | drop the new column |\n"
+"| 2 | same | writes both, reads old | redeploy step 1 |\n"
+"| 3 | backfill, compare | same | stop the job |\n"
+"| 4 | same | writes both, reads new | redeploy step 2 |\n"
+"| 5 | old column accepts missing values | writes and reads new | redeploy step 4, then copy new to old for the rows written since |\n"
+"| 6 | drop the old column | same | restore, or roll forward |\n"
+"\n"
+"Schema goes first when adding or loosening, code first when tightening or removing. Count jobs, reports, replicas and old app versions among the readers.\n"
+"\n"
+)),
+("irreversible", (
+"## Points of no return\n"
+"\n"
+"- Dropped or truncated data; a narrowed type or merged column that lost detail.\n"
+"- New rows the old code cannot read: a new enum value, a missing field.\n"
+"- Ids or events already sent to another system.\n"
+"- A down script that recreates an empty column restores the shape, not the data.\n"
+"\n"
+"Before such a step: a copy of the affected rows, a restore that was timed, and a wait of at least one release after the last reader left.\n"
+"\n"
+)),
+("rehearsal", (
+"## Rehearsal\n"
+"\n"
+"Run up, down and up again on a disposable copy with production-like row counts and the same engine version. Keep the duration, the locks seen and the disk growth. Run the previous release's tests against the new schema. Stop the backfill halfway once and resume it.\n"
+"\n"
+)),
+("checklist", (
+"## Review checklist\n"
+"\n"
+"- Which code versions run while this applies, and does each work with the schema before and after?\n"
+"- What lock does each statement take, on how many rows, and for how long in the rehearsal?\n"
+"- Is a data change apart from the schema change, batched and resumable?\n"
+"- Is every new constraint already true of the existing rows, with the query that shows it?\n"
+"- Do foreign keys and new query paths have an index?\n"
+"- If a step fails halfway, what state remains, and can it run again?\n"
+"- What is the last step that can be undone, and who decides to go past it?\n"
+)),
+],
+"eng-legacy-code": [
+("", (
+"# Legacy code: changing what has no tests\n"
+"\n"
+"The first aim is to know what the code does today, right or wrong. The change comes after.\n"
+"\n"
+)),
+("characterisation", (
+"## Characterisation tests\n"
+"\n"
+"A characterisation test pins present behaviour, not intended behaviour.\n"
+"\n"
+"1. Call the code with a real input and assert something plainly wrong.\n"
+"2. Read the actual value from the failure and make it the expected value.\n"
+"3. Repeat for each branch the change can reach; coverage shows the untouched ones.\n"
+"4. Break the code on purpose, one line at a time. A line whose break turns no test red is not pinned.\n"
+"\n"
+"| Awkward output | Pin it by |\n"
+"|---|---|\n"
+"| Clock, random values, generated ids | passing them in; else replacing them with fixed marks before comparing |\n"
+"| Unordered rows or map keys | sorting, when order is no promise to callers |\n"
+"| Large text, JSON or reports | a stored snapshot, read by a person once before it is trusted |\n"
+"| Writes and outgoing calls | recording each call and its arguments at the boundary |\n"
+"| Errors | the type and the message callers depend on |\n"
+"\n"
+"A bug found here is pinned too, with a name that says so (`keeps_double_rounding_bug`). Someone may rely on it, so its repair is a separate change.\n"
+"\n"
+)),
+("seams", (
+"## Finding a seam\n"
+"\n"
+"A seam is a place where behaviour can be swapped without editing the code around it.\n"
+"\n"
+"| Obstacle | Smallest opening |\n"
+"|---|---|\n"
+"| A service built inside a method | a constructor or method parameter whose default is today's object |\n"
+"| A static or global call | a thin method around it that a test can replace |\n"
+"| Work done in a constructor | a second entry that takes the finished parts |\n"
+"| One long function | extract the piece to change, moved unchanged, by the editor's refactoring if there is one |\n"
+"| No way in at all | test one level out: the command, the HTTP route, the file it writes |\n"
+"\n"
+"Before tests exist, make only edits of this kind: small, mechanical and each compiled.\n"
+"\n"
+)),
+("sprout-wrap", (
+"## Sprout and wrap\n"
+"\n"
+"| Form | Shape | Fits | Cost |\n"
+"|---|---|---|---|\n"
+"| Sprout | new logic in a new, tested function, called from one line in the old code | the addition is separate from what surrounds it | the old code stays untested |\n"
+"| Wrap | the old function renamed; a new one with its name calls it and adds work before or after | something has to happen around every call | one more layer, and a name to choose well |\n"
+"\n"
+"Both suit a small addition under time pressure. A third sprout in one function says it is time to pin and restructure it.\n"
+"\n"
+)),
+("comparison", (
+"## Comparing old and new\n"
+"\n"
+"- Keep the old version callable, and run both on the same inputs.\n"
+"- Use inputs the author of the new code did not look at: a sample of real data with personal fields replaced, plus generated values. Examples used while writing it prove little.\n"
+"- Include empty, one, many, the largest seen, malformed, non-ASCII, negative and boundary dates.\n"
+"- Compare results, errors and side effects. List permitted differences first, each with a reason.\n"
+"- In production, serve the old answer and record the new one beside it. The shadow run writes nothing and sends nothing.\n"
+"\n"
+"Then show the comparison can fail. Plant one difference in the new version (a changed rounding, a dropped row, a swapped order) and run it again. It has to report that difference. If it stays quiet, the inputs miss the path or the comparer hides it. Remove the plant and run once more.\n"
+"\n"
+"Report the number of inputs, how they were chosen, the differences and the planted one that was caught.\n"
+"\n"
+)),
+("strangler", (
+"## Replacing in slices\n"
+"\n"
+"1. Put one entry point in front of the old part: a route, a facade or an interface. Nothing else changes.\n"
+"2. List what crosses it: callers, tables, files, schedules.\n"
+"3. Move a read-only slice with few callers first, to prove the path. Then the slice that changes most often; the rare and tangled ones last.\n"
+"4. For each slice: pin, build, compare, send a small share, then all, with a switch back.\n"
+"5. Give each piece of data one owner at a time. Two writers need a rule for conflicts.\n"
+"6. Delete the old slice before starting the next. A half-moved system costs more than either whole one.\n"
+"\n"
+)),
+("stop", (
+"## When to stop\n"
+"\n"
+"- The code the change touches is pinned and the change is in. Neighbouring mess is a note, not this task.\n"
+"- Code nobody calls: show that with logs or usage counts, then propose its removal.\n"
+"- Stable code that is ugly, correct and rarely edited: leave it.\n"
+"- Pinning costs more than the change risks: make the smallest edit, say what is untested, and name the manual check.\n"
+"- The behaviour is unclear and callers disagree: that is a product question, not a test.\n"
+)),
+],
 "release-ship": [
 ("", (
 "# Shipping: version places, changelog forms, pre-ship checks\n"
@@ -3315,7 +3494,7 @@ DOCS = {
 ("", (
 "# Sophon package facts: files, limits, scanner families\n"
 "\n"
-"Figures of Sophon 2.2.2, agent package format 1. A project's own build may set tighter caps.\n"
+"Figures of Sophon 3.0 (source of 2026-12, before its release), agent package format 1; defaults where a host can change them. A project's own build may set tighter caps.\n"
 "\n"
 )),
 ("files", (
@@ -3347,7 +3526,35 @@ DOCS = {
 "| requires: skills / tools | 16 / 64 exact names, no wildcard |\n"
 "| subAgents maxDepth | 0-8 accepted; delegation stops at depth 3 |\n"
 "\n"
-"The manifest key set is closed: no effort, model pin, autonomy or approval keys. Names starting sophon-, buildersoft- or official- belong to the official publisher. A store agent is third-party for life: its turns are tainted and no standing approval covers it. An update waits for the user on a major version, a pin change, a requires change or a persona file the user edited.\n"
+"The manifest key set is closed: no effort, model pin, autonomy, approval or sub-agent limit keys; the user sets those after the install. Names starting sophon-, buildersoft- or official- belong to the official publisher. Automatic updates are off by default. Even when on, these wait for the user: a major version, a changed pin or requires entry, a scanner hit, a missing skill, a file the user edited, and new SOUL.md, HEARTBEAT.md or TOOLS.md text while the heartbeat is on.\n"
+"\n"
+)),
+("permissions", (
+"## Permissions\n"
+"\n"
+"An installed agent's ordinary work (edits, builds, tests, local commands) in the user's own chat runs under the modes and rules that are on, like any other agent's, in its sub-agents too. What stays different:\n"
+"\n"
+"- Its persona counts as outside text until the user accepts it, so a risky or unclear call is held on a card.\n"
+"- Creating or changing an agent always shows a card, whatever risk level the session allows; it cannot install one.\n"
+"- Its heartbeat runs calls up to Low risk alone, and automatic routing never picks it.\n"
+"\n"
+)),
+("memory", (
+"## Memory\n"
+"\n"
+"- `memory.write` stores one sentence; `about` names the one person, project or thing it concerns. `memory.relate` records a relation between two names. Double square brackets are plain text.\n"
+"- Handles look like `[f:xxxxxx]`: recall shows them, `supersedes` takes them. `memory.list` returns 20 by default, 50 at most.\n"
+"- The default write scope is `user`, shared by all the user's agents; `agent` keeps a fact to one agent. `memory.relate` has no scope field.\n"
+"- After outside text (web, documents, skill results) a write is stored as unverified: category observation, `supersedes` and `pin` without effect. Sub-agents of an installed agent always write unverified.\n"
+"\n"
+)),
+("sub-agents", (
+"## Sub-agents and skills\n"
+"\n"
+"- `agent.delegate` with `tools`: a hard limit, not a hint. Only the listed tools run, plus `datetime.now`, `memory.search` and, in a workspace, `todo.write`. `readOnly: true` refuses every call that may change something.\n"
+"- A report over 8,000 characters (4,000 per task of a batch) loses its middle; `agent.children` reads the rest. A batch holds 2-5 tasks.\n"
+"- One conversation starts at most 50 sub-agents in 24 hours, nested ones included.\n"
+"- A skill gets its arguments and connected credentials, never the project's files or path: pass the text it needs. A read-only sub-agent cannot call skill or MCP tools, and the risk level a user allowed for the session never answers a skill's card.\n"
 "\n"
 )),
 ("tools-md", (
@@ -3365,8 +3572,9 @@ DOCS = {
 "One plain sentence on why these tools are pinned.\n"
 "```\n"
 "\n"
-"- Block lists only: two-space items under `pins:`, a profile at two spaces, its `pins:` at four, items at six. No tabs, inline lists or blank lines.\n"
+"- Common form: block lists, two-space items under `pins:`, a profile at two spaces, its `pins:` at four, items at six. No tabs.\n"
 "- Profiles: chat, voice, heartbeat, cron, subagent, graphnode, coding, and coding with a subagent or graphnode suffix.\n"
+"- Pins do not reach a sub-agent started with a `tools` list.\n"
 "- Common lint, not platform: at most 8 pins per profile; a core tool pinned only in a child profile; no edit tool; every name real.\n"
 "\n"
 )),

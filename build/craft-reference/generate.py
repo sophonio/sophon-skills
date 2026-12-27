@@ -71,9 +71,9 @@ TABLE_END = "<!-- topics:end -->"
 
 FAMILIES = ["design", "product", "engineering", "release", "agent"]
 PREFIX = {"design": "design-", "product": "product-", "engineering": "eng-", "release": "release-", "agent": "agent-"}
-# Agent ids planned for the 3.0 roster that have no agents/<id>/ folder yet (they arrive in M6). A topic id
+# Agent ids planned for a roster that may have no agents/<id>/ folder yet (platform-engineer: 4.0). A topic id
 # never equals an agent id; the folders under agents/ are read as well.
-PLANNED_AGENT_IDS = ["agent-engineer", "product-manager", "product-owner", "release-engineer"]
+PLANNED_AGENT_IDS = ["agent-engineer", "platform-engineer", "product-manager", "product-owner", "release-engineer"]
 
 TOPIC_ID_RE = re.compile(r"^[a-z][a-z0-9-]{2,47}$")
 SECTION_ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
