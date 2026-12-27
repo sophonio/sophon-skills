@@ -1,4 +1,8 @@
-"""Regenerate the five standalone database skill packages."""
+"""Regenerate the four standalone database skill packages (postgres, mssql, oracle, mysql).
+
+SQLite is not among them: a skill's sandbox cannot see the user's files, and Sophon's built-in
+data.sqlite tool can.
+"""
 
 import json
 from pathlib import Path
@@ -24,10 +28,6 @@ ENGINES = {
         "label": "MySQL and MariaDB", "driver": "PyMySQL==1.2.3", "default_port": "3306",
         "target": "database", "tags": ["mysql", "mariadb", "sql", "database"],
     },
-    "sqlite": {
-        "label": "SQLite", "driver": None, "default_port": None,
-        "target": None, "tags": ["sqlite", "sql", "database", "file"],
-    },
 }
 
 
@@ -36,125 +36,153 @@ def field(key, label, kind="text", required=False, **extra):
 
 
 def tool(engine, suffix, description, risk, props=None, required=None, access="read"):
-    properties = {"connectionId": {"type": "string", "description":
-                                   "ID from db.list_connections; selects a named database connection"}}
-    properties.update(props or {})
     return {
         "name": f"{engine}.{suffix}", "description": description, "riskLevel": risk,
         "databaseAccess": access,
-        "parameters": {"type": "object", "properties": properties,
-                       "required": ["connectionId", *(required or [])]},
+        # Closed: Sophon lets an argument replace a stored non-secret field of the same name, and an
+        # undeclared `host` or `tlsMode` would send the stored password somewhere else.
+        "parameters": {"type": "object", "properties": dict(props or {}),
+                       "required": list(required or []), "additionalProperties": False},
     }
 
 
 def manifest(engine, info):
-    fields = []
-    if engine != "sqlite":
-        fields = [
-            field("host", "Host", required=True),
-            field("port", "Port", "number", placeholder=info["default_port"]),
-            field(info["target"], "Service name" if engine == "oracle" else "Database", required=True),
-            field("tlsMode", "TLS", "select", options=["verify", "disable"], required=True,
-                  helpText="Use verify for certificate validation; disable only for a trusted local server."),
-            field("readUsername", "Read username", required=True),
-            field("readPassword", "Read password", "secret", required=True),
-            field("writeUsername", "Write username"),
-            field("writePassword", "Write password", "secret"),
-        ]
+    # Field keys are permanent: they key the stored connection.
+    fields = [
+        field("host", "Host", required=True,
+              helpText="Reachable from Sophon's sandbox container, where localhost is the container itself."),
+        field("port", "Port", "number", placeholder=info["default_port"]),
+        field(info["target"], "Service name" if engine == "oracle" else "Database", required=True),
+        field("tlsMode", "TLS", "select", options=["verify", "disable"], required=True,
+              helpText="Use verify for certificate validation; disable only for a trusted local server."),
+        field("readUsername", "Read username", required=True,
+              helpText="An account with read-only grants; every tool but execute uses it."),
+        field("readPassword", "Read password", "secret", required=True),
+        field("writeUsername", "Write username",
+              helpText=f"Optional. Only {engine}.execute uses it; without it that tool refuses to run."),
+        field("writePassword", "Write password", "secret"),
+    ]
     schema_props = {"schema": {"type": "string", "description": "Schema or owner; defaults to the engine's usual schema"}}
     table_props = {**schema_props, "table": {"type": "string", "description": "Unquoted table name"}}
     limit_prop = {"limit": {"type": "integer", "description": "Maximum rows: default 100, maximum 1000"}}
-    tools = [tool(engine, "ping", "Test the selected database connection with SELECT 1.", "none")]
+    list_limit = {"limit": {"type": "integer", "description": "Maximum entries: default 100, maximum 500"}}
+    tools = [tool(engine, "ping", "Test the database connection with a trivial SELECT and the read account.", "none")]
     if engine in ("postgres", "mssql", "oracle"):
         tools.append(tool(engine, "list_schemas", "List visible schemas or owners; use before choosing a table.",
-                          "none", limit_prop))
+                          "none", list_limit))
     tools.extend([
-        tool(engine, "list_tables", "List visible tables and views in the selected database or schema.",
-             "none", {**(schema_props if engine in ("postgres", "mssql", "oracle") else {}), **limit_prop}),
+        tool(engine, "list_tables", "List visible tables and views in the connected database or schema.",
+             "none", {**(schema_props if engine in ("postgres", "mssql", "oracle") else {}), **list_limit}),
         tool(engine, "describe_table", "Inspect columns, types, nullability, keys and relationships for a table.",
              "none", table_props if engine in ("postgres", "mssql", "oracle") else {"table": table_props["table"]},
              ["table"]),
-        tool(engine, "query", "Run one SELECT query with the read-only identity. Inspect metadata first; do not guess column names.",
+        tool(engine, "query", "Run one SELECT query with the read account. Inspect metadata first; do not guess column names.",
              "low", {"sql": {"type": "string", "description": "One SELECT statement in this engine's SQL dialect"},
                      **limit_prop}, ["sql"]),
-        tool(engine, "execute", "Run one SQL statement with the separately configured write identity; may change or delete data or schema. Requires explicit user intent and approval.",
+        tool(engine, "execute", "Run one SQL statement with the separate write account; may change or delete data or schema. Requires explicit user intent and approval. Refuses when the connection has no write account.",
              "high", {"sql": {"type": "string", "description": "One SQL statement to execute"},
                       **limit_prop}, ["sql"], "write"),
     ])
-    requirements = ["sqlglot==30.23.0"]
-    if info["driver"]:
-        requirements.append(info["driver"])
+    requirements = ["sqlglot==30.23.0", info["driver"]]
     if engine == "mssql":
-        requirements.append("pyOpenSSL==26.4.0")
+        # 26.1.0 is the last release with X509.get_extension, which python-tds 1.17.1 calls to match
+        # the host name against a certificate's alternative names.
+        requirements.extend(["pyOpenSSL==26.1.0", "certifi==2026.11.20"])
     result = {
-        "name": engine, "version": "1.0.0", "author": "Buildersoft LLC", "license": "MIT",
-        "description": f"{info['label']} named database connections with schema discovery, read-only natural-language-assisted SQL queries, and separately approved write SQL.",
+        "name": engine, "version": "2.0.0", "author": "Buildersoft LLC", "license": "MIT",
+        "description": f"{info['label']} schema discovery, read-only SQL queries with a read account, and high-risk write SQL with a separate, optional write account.",
         "category": "data", "tags": info["tags"], "runtime": "sandbox", "language": "python",
         "entrypoint": "main.py",
     }
-    # SQLite has no secrets, so it declares neither an integration nor a credential
-    # ("both or neither", CONTRIBUTING.md). A zero-field connection form cannot be saved in
-    # Sophon, and an integration without a credential entry is never gated.
-    if fields:
-        result["integration"] = {
-            "service": engine, "displayName": info["label"], "description":
-            f"Connect named {info['label']} databases for schema-aware questions and SQL execution.",
-            "icon": "database", "authType": "custom", "category": "integration",
-            "connectionMode": "named", "fields": fields, "testEndpoint": "",
-        }
+    result["integration"] = {
+        "service": engine, "displayName": info["label"], "description":
+        f"Connect one {'Oracle' if engine == 'oracle' else info['label']} database for schema-aware questions and SQL execution.",
+        "icon": "database", "authType": "custom", "category": "integration",
+        "connectionMode": "named", "fields": fields, "testEndpoint": "",
+    }
     result["tools"] = tools
-    if fields:
-        result["credentials"] = [
-            {"service": engine, "scopes": ["read", "write"], "required": True, "access": "injected"}]
+    result["credentials"] = [
+        {"service": engine, "scopes": ["read", "write"], "required": True, "access": "injected"}]
     result["requirements"] = requirements
-    result["sandbox"] = {"network": engine != "sqlite", "timeoutSeconds": 30, "maxMemoryMb": 256}
+    # In the Docker sandbox the timeout also covers installing the requirements, on every call.
+    result["sandbox"] = {"network": True, "timeoutSeconds": 60, "maxMemoryMb": 256}
     result["platforms"] = []
     return result
 
 
-SERVER_CONNECTION = """Create one or more named connections in Sophon's Connections settings. Server connections need
-host, port, database or service name, verified TLS, and a database account with read-only grants.
-To enable `{engine}.execute`, configure a separate write account. SQLite uses a managed uploaded
-database file; Sophon mounts it read-only for read tools and writable only for the high-risk tool.
-Credentials are stored in Sophon's vault, and only the selected role's credentials reach a call.
-
-This integration supports password authentication in its first release. TLS verification is on
-unless explicitly disabled for a trusted local server. The database server's own grants are the
-final authority for which statements can run.
-"""
-
-SQLITE_CONNECTION = """SQLite needs no credentials, so this skill declares no connection form. It opens the database
-file that Sophon's named-connection runtime mounts at `SOPHON_DATABASE_PATH` (default
-`/database/database.sqlite`): read-only for the read tools, writable only for the high-risk
-`sqlite.execute`.
-
-That runtime, and the `db.list_connections` tool that supplies `connectionId`, are not available in
-Sophon yet. Until they are, every call that reaches the database returns
-`OperationalError: unable to open database file`.
+TLS_NOTES = {
+    "mssql": """`verify` checks the server certificate against the public certificate authorities of the sandbox's
+system bundle (or of the `certifi` package) and matches the host name. A certificate from a private
+authority is refused.
+""",
+    "mysql": """`verify` checks the server certificate and its host name against the sandbox's certificate
+authorities. A certificate from a private authority is refused. With TLS disabled, an account that
+uses `caching_sha2_password` (the MySQL 8 default) can fail to sign in.
+""",
+}
+TLS_NOTE = """`verify` checks the server certificate and its host name against the sandbox's certificate
+authorities. A certificate from a private authority is refused.
 """
 
 
 def readme(engine, info):
-    target = "an uploaded SQLite file" if engine == "sqlite" else "a named server connection"
-    connection = SQLITE_CONNECTION if engine == "sqlite" else SERVER_CONNECTION.format(engine=engine)
-    return f"""# {info['label']} database skill
+    schemas = engine in ("postgres", "mssql", "oracle")
+    target = "service name" if engine == "oracle" else "database"
+    name = "Oracle" if engine == "oracle" else info["label"]
+    schema_row = f"| `{engine}.list_schemas` | none | read | List visible schemas or owners |\n" if schemas else ""
+    guard = {
+        "postgres": "Its queries run in a read-only\n  transaction.",
+        "mysql": "Its queries run in a read-only\n  transaction.",
+        "oracle": "Its queries run in a read-only\n  transaction.",
+        "mssql": "SQL Server has no read-only transaction, so those\n  grants are what stops a write hidden in a query.",
+    }[engine]
+    return f"""# {info['label']} skill
 
-Connect {target} to Sophon, inspect its schema, and answer questions using {info['label']} SQL.
-The Sophon agent chooses the connection, reads table metadata, writes a query, and explains the
-returned rows. The skill itself does not call a language model or sample rows automatically.
+Connect one {name} database to Sophon, inspect its schema, and answer questions with SQL. The
+agent reads table metadata, writes the query, and explains the returned rows. The skill itself does
+not call a language model or sample rows automatically.
 
 ## Tools
 
-`{engine}.ping` tests connectivity; `{engine}.list_tables` and `{engine}.describe_table` expose
-catalog metadata; `{engine}.query` runs a single SELECT with the read-only identity; and
-`{engine}.execute` runs a single statement with the optional write identity and is high risk.
-{"`" + engine + ".list_schemas` lists visible schemas or owners.\n" if engine in ('postgres', 'mssql', 'oracle') else ''}
-Every tool takes `connectionId` from `db.list_connections`. Queries return columns, rows,
-`rowCount`, `truncated`, and `elapsedMs`; the default row limit is 100 and the maximum is 1,000.
+| Tool | Risk | Account | What it does |
+|------|------|---------|--------------|
+| `{engine}.ping` | none | read | Test the connection |
+{schema_row}| `{engine}.list_tables` | none | read | List tables and views |
+| `{engine}.describe_table` | none | read | Columns, types, keys and relationships of a table |
+| `{engine}.query` | low | read | Run one SELECT statement |
+| `{engine}.execute` | high | write | Run one statement of any kind and commit it |
+
+`{engine}.query` and `{engine}.execute` return `elapsedMs` with either `columns`, `rows`, `rowCount` and
+`truncated`, or `rowsAffected`. They return 100 rows by default and 1,000 at most; the list tools
+return 100 entries by default and 500 at most.
+
+Both SQL tools parse the statement before they connect. They refuse more than one statement, and SQL that
+the bundled parser (`sqlglot`) cannot read, even where the server would accept it.
 
 ## Connection
 
-{connection}
+In Sophon's Connections settings, connect {info['label']} with the host, port (default
+{info['default_port']}), {target}, TLS choice, and the read account. Sophon keeps one connection per person
+for this skill, so it works with one database at a time.
+
+- **Read account** (required): use an account with read-only grants. {guard}
+- **Write account** (optional): only `{engine}.execute` uses it. Without a write username and a write
+  password that tool refuses to run. No tool ever uses one account in place of the other.
+
+The database server's own grants are the final authority for which statements can run. Sophon stores
+the connection in its credential vault and hands all its fields to the sandboxed skill process on
+each call; the skill uses only the account of the called tool and removes both accounts and the host
+from error messages.
+
+The skill runs in Sophon's sandbox. In its container `localhost` is the container itself, so give a
+host name or address that the container can reach. Authentication is by username and password only.
+
+{TLS_NOTES.get(engine, TLS_NOTE)}
+## Upgrading from 1.0.0
+
+Version 1.0.0 required the id of a named connection, which Sophon has no way to supply. It is gone, and
+arguments that a tool does not declare are now refused. The connection fields keep their names.
+
 ## Third-party software and trademarks
 
 This skill uses the pinned Python dependencies in `manifest.json`. {info['label']} is a trademark
@@ -162,14 +190,23 @@ of its respective owner. This is an independent integration, not an official pro
 """
 
 
+def render(engine):
+    """The text of every file of one skill folder."""
+    info = ENGINES[engine]
+    return {
+        "main.py": TEMPLATE.replace("__ENGINE__", engine),
+        "manifest.json": json.dumps(manifest(engine, info), indent=2) + "\n",
+        "README.md": readme(engine, info),
+        "LICENSE": LICENSE,
+    }
+
+
 def main():
-    for engine, info in ENGINES.items():
+    for engine in ENGINES:
         directory = ROOT / "skills" / engine
         directory.mkdir(exist_ok=True)
-        (directory / "main.py").write_text(TEMPLATE.replace("__ENGINE__", engine), encoding="utf-8")
-        (directory / "manifest.json").write_text(json.dumps(manifest(engine, info), indent=2) + "\n", encoding="utf-8")
-        (directory / "README.md").write_text(readme(engine, info), encoding="utf-8")
-        (directory / "LICENSE").write_text(LICENSE, encoding="utf-8")
+        for name, text in render(engine).items():
+            (directory / name).write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
