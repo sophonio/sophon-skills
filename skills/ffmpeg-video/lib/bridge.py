@@ -58,6 +58,7 @@ LIST_MAX, LIST_HEAD, LIST_TAIL = 50, 40, 10
 STRING_MAX = 2000
 STDERR_LINES, STDERR_LINE_MAX = 12, 300
 STRIPPED_KEYS = ("tool", "apiKey", "accessToken")
+CACHED_RENDER = "--cached-render"
 WRAPPER_PARAMS = ("detail", "project_json", "recipe_json", "use_cache", "tool_name")
 SCRUBBED_ENV = ("FFMPEG_SKILL_MCP_FULL", "_FFMPEG_SKILL_OWNED", "PYTHONPATH", "PYTHONSTARTUP",
                 "PYTHONINSPECT", "FFMPEG_SKILL_READ_ONLY", "FFMPEG_SKILL_HW", "_FFMPEG_SKILL_HW_EXPLICIT",
@@ -1210,7 +1211,9 @@ class Call:
         # resolved (another call finishing) is not this run's to remove
         self.pre_run = {path: os.path.lexists(path) for _, path, kind, _ in self.outputs if kind == "file"}
         self.began = time.time()
-        proc = server._common.run_tool([script] + argv, per_call=per_call, env=env)
+        # a cached render starts through render_cached() below
+        start = [os.path.abspath(__file__), CACHED_RENDER, script] if cli.get("cache") else [script]
+        proc = server._common.run_tool(start + argv, per_call=per_call, env=env)
         ran = time.time() - self.began
         return proc, ran, ceiling, before
 
@@ -1684,6 +1687,32 @@ def main():
     return 0
 
 
+def render_cached(script, argv):
+    """`bridge.py --cached-render <render.py> ...`: upstream's render.py, with --overwrite left out of its stage cache key.
+
+    render.py hashes every flag it forwards to a stage, --overwrite too, although that flag only
+    decides whether an existing file may be replaced. A first render (nothing to overwrite) and
+    its re-render to the same output (overwrite: true) so never shared a stage. Only the key
+    changes: each stage still gets the flag, so an existing output is refused as before."""
+    sys.argv = [script] + argv  # upstream names the tool after argv[0]
+    sys.path[0] = os.path.dirname(script)
+    render = importlib.import_module("render")
+    upstream_key = render.cache_key
+
+    def cache_key(*args, **kwargs):
+        asked, render.STATE.overwrite = render.STATE.overwrite, False
+        try:
+            return upstream_key(*args, **kwargs)
+        finally:
+            render.STATE.overwrite = asked
+
+    render.cache_key = cache_key
+    return render.main()
+
+
+if __name__ == "__main__" and sys.argv[1:2] == [CACHED_RENDER]:
+    sys.dont_write_bytecode = True
+    sys.exit(render_cached(sys.argv[2], sys.argv[3:]))
 if __name__ == "__main__" and "--stdin" in sys.argv[1:]:
     sys.dont_write_bytecode = True
     sys.exit(main())

@@ -67,8 +67,9 @@ def ffmpeg(*args):
 def make_fixtures(folder):
     folder = pathlib.Path(folder)
     video = folder / "fx.mp4"
+    # lavfi's sine is about -21.8 LUFS; raised to the -14 LUFS the platform checks ask for
     ffmpeg("-f", "lavfi", "-i", "testsrc2=d=8:s=640x360:r=30", "-f", "lavfi", "-i", "sine=f=440:d=8:sample_rate=48000",
-           "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2", str(video))
+           "-af", "volume=7.75dB", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2", str(video))
     video2 = folder / "fx2.mp4"
     shutil.copyfile(video, video2)
     image = folder / "still.png"
@@ -188,7 +189,8 @@ def main():
             project = {"output": "chain/render.mp4",
                        "frame": {"aspect": "9:16", "width": 540, "height": 960, "fps": 30, "fit": "crop"},
                        "clips": [{"src": values["${video}"], "in": 0, "out": 2}, {"src": chain.get("still") or values["${video2}"]}],
-                       "audio": {"replace": values["${audio}"], "music": values["${audio}"]}}
+                       "audio": {"replace": values["${audio}"], "music": values["${audio}"]},
+                       "loudness": {"lufs": -14, "tp": -1}}
             started = time.time()
             step("render a 9:16 project_json (audio.replace and music together)", "ffmpeg.project.render",
                  {"project_json": json.dumps(project), "use_cache": True}, "render")
@@ -196,7 +198,8 @@ def main():
             if chain.get("render"):
                 again = run("ffmpeg.project.render", {"project_json": json.dumps(project), "use_cache": True, "overwrite": True})
                 hits = ((again.get("result") or {}).get("cache") or {}).get("hits")
-                check("the same render again reuses finished stages (use_cache)", again.get("ok") is True and hits,
+                check("the same render again, now with overwrite, reuses finished stages (use_cache)",
+                      again.get("ok") is True and {"clips", "join"} <= set(hits or []),
                       json.dumps(again)[:900])
             wide = {"output": "chain/wide.mp4", "clips": [{"src": values["${video}"], "in": 0, "out": 2}],
                     "check": {"platform": "reels"}}

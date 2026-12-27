@@ -10,7 +10,8 @@ Runs on Windows and POSIX without FFmpeg. Every call goes through the real Sopho
   structured TIMEOUT well inside the limit, with no partial output, no lock or hidden sibling
   of this run, no temp folder and no fake process left behind, while an older lock is kept;
 - a render whose check stage fails keeps the finished file and names it in `kept`, and a second
-  identical use_cache render hits the stage cache;
+  identical use_cache render hits the stage cache, also when only the second one overwrites, while
+  one without overwrite is still refused;
 - an output another call wrote after this one resolved its paths is refused (output_exists) and
   left alone.
 
@@ -170,11 +171,18 @@ try:
 
         project = {"clips": [{"src": str(clip)}, {"src": str(clip)}], "output": "cached/final.mp4"}
         hits = []
-        for _ in range(2):
-            doc, out, err, rc = run_process(data, home, {"tool": "ffmpeg.project.render", "project_json": json.dumps(project),
-                                                         "use_cache": True, "overwrite": True}, env=env, timeout=300)
+        for again in ({}, {"overwrite": True}):  # as in use: the first render has nothing to overwrite
+            doc, out, err, rc = run_process(data, home, dict({"tool": "ffmpeg.project.render", "project_json": json.dumps(project),
+                                                              "use_cache": True}, **again), env=env, timeout=300)
             hits.append(((doc or {}).get("result") or {}).get("cache", {}).get("hits") if doc and doc.get("ok") else out[:300])
         check("use_cache: the second identical render reuses the finished join stage", hits[0] == [] and hits[1] == ["join"], hits)
+        cached = data.output_root / "cached" / "final.mp4"
+        cached.write_bytes(b"the user's own edit")
+        doc, out, err, rc = run_process(data, home, {"tool": "ffmpeg.project.render", "project_json": json.dumps(project),
+                                                     "use_cache": True}, env=env, timeout=300)
+        check("... and a cached render without overwrite still refuses an existing output (output_exists)",
+              (((doc or {}).get("upstream") or {}).get("error") or {}).get("reason") == "output_exists", out[:500])
+        check("... and leaves that file alone", cached.read_bytes() == b"the user's own edit")
 
     with FakeDataDir() as data:
         home = data.install("ffmpeg-video")
