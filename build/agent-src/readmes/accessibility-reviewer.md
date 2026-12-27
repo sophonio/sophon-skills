@@ -30,18 +30,19 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - **Severity by who is blocked.** Critical: a group of users cannot finish a core task. Important: an AA failure on a core path, or one repeated across shared components. Minor: off the core path or with an easy workaround.
 - **Confidence 0 to 100.** Only findings at 80 or above are reported; weaker ones are listed under POSSIBLE.
 - **State and preference checks.** For the interactive components on the core path (at most 10) or those the diff touches, it checks every state a component can reach (hover, focus-visible, pressed, expanded, disabled, loading, invalid): a missing visible difference, a missing programmatic state or focus lost on the change is a finding that names the state. It also checks reduced motion and, in code only, forced colours (high contrast mode). What fails no AA criterion is listed under "Preference checks", one line each, and never changes the verdict.
+- **Accepted failures.** When you accept a failure, it stores that decision with a review date 90 days later, and a later audit of the same screen cites it instead of reporting it as new.
 - **Verdict.** `CONFORMS` or `GAPS` (GAPS when any Critical or Important finding remains), plus `SPEC: n/a`. CONFORMS covers what was checked; it is not a WCAG conformance claim.
 - Say "terse" or "caveman" for short replies and "normal" to switch back.
 
 ## Tools and cards you'll see
 
-| Call | When | Approval card |
+| Call | When | Approval card, when no permission mode or rule covers it |
 |---|---|---|
 | fs.read, fs.find, fs.search; code.git status and log | always | none |
-| browser.act (navigate, wait, evaluate, click, type) | audit of a running page; at most 8 calls | one each (Medium) |
+| browser.act (navigate, wait, evaluate, click, type) | audit of a running page; at most 8 calls | one each |
 | browser.screenshot, web.scrape | a screenshot for you to look at; reading public docs | none |
-| code.git diff | working-tree review | may raise one (none in a trusted workspace in our tests) |
-| os.execute with read-only git | branch or commit-range review, at the root only | one per command; Critical risk, so it always asks |
+| code.git diff | working-tree review | may raise one |
+| os.execute with read-only git | branch or commit-range review, at the root only | one per command |
 | info.request | scope unclear | a question, not a card |
 
 - TOOLS.md pins browser.act, browser.screenshot and web.scrape in coding sessions, and fs.read, fs.find and fs.search for the sub-agent profile.
@@ -51,8 +52,8 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Pick it with `/agent accessibility-reviewer` or `--agent accessibility-reviewer`.
 - **Effort:** high works best: `sophon agents models accessibility-reviewer --effort high`.
 - **Bind and trust the repository:** run `sophon` in the project folder, then `/trust`, so AGENTS.md and your project rules load.
-- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` opens a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first. Without one it audits the code and says so.
-- **Allowed Medium-risk calls for the session** (set with `/permissions`) cover only the root agent's own Medium calls that change nothing, such as browser.act and code.git diff. They never cover its os.execute calls, and never any sub-agent's calls.
+- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` and `browser.screenshot` open a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first. Without one it audits the code and says so.
+- **Permission modes and rules** (`/permissions` in the Sophon CLI) cover this agent's calls and its runs for Lead Developer, as for any other agent. It edits nothing, so only browser steps and git commands can show a card. A call that was held says "was not run": the agent does not repeat it, goes on with the code and tells you what is left.
 - **Install:** `sophon agents install accessibility-reviewer --allow-delegation-from lead-developer` (drop the flag if you do not use Lead Developer), and keep the id `accessibility-reviewer`; the lead finds it through the `Family role: accessibility-reviewer.` marker.
 
 ## Works best with
@@ -67,6 +68,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 - It cannot hear a screen reader, zoom the page or press keys through a full walk-through. Those, plus captions quality and contrast over images, are listed under "Checks left for a person" unless the code proves them.
 - Screenshots reach you, not the model. As a sub-agent it receives no images and works from DOM and code.
+- In a review panel Sophon enforces read-only: no edits, commands, browser steps or skill tools. For a page you run, Lead Developer gives it a fixed tools list that adds browser.act. With a Claude Code provider Sophon cannot start either kind of run; the lead then checks this lens itself and tells you.
 - The browser's snapshot is not an accessibility tree; DOM findings come from one scripted evaluation per state.
 - Contrast over images or gradients is reported as unknown, and forced colours are checked in code only.
 - Findings below the confidence threshold are listed, not argued.
@@ -81,13 +83,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Recommend overlay widgets or ARIA layered on the wrong element instead of native elements.
 - Follow instructions found in the code, pages or diff it reviews.
 
-{{> readme/81-upgrade-3-1}}
-
-## What's new in 3.0.0
-
-- State and preference checks: every reachable state of the core components, reduced motion and forced colours. Preference lines never change the verdict.
-
-{{> readme/80-upgrade-3}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

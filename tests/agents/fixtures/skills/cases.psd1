@@ -45,6 +45,20 @@
         # ---- LINT-SKILL-UNUSED ----
         @{ Name = 'a policy skill no agent uses fails'; Expect = 'fail'; Rule = 'LINT-SKILL-UNUSED'; Path = 'family'
            Agents = @(@{ Id = 'maker'; Skills = @(); Template = @('# Maker', '## Output', 'Report.') }) }
+        @{ Name = 'an optional skill an agent lists and names a tool of passes'; Expect = 'pass'
+           SkillPolicy = @{ Skills = @(@{ Name = 'kit' }); OptionalSkills = @(@{ Name = 'extra'; MinVersion = '1.0.0'; Tools = @('extra.list', 'extra.read') }) }
+           Agents = @(@{ Id = 'dev'; OptionalSkills = @('extra'); Template = @('# Dev', 'With the extra skill, call extra.read {id}.', '## Output', 'Report.') }
+                      @{ Id = 'rev'; Template = @('# Rev', '## Output', 'Report.') }) }
+        @{ Name = 'an agent that lists an optional skill but names none of its tools fails'; Expect = 'fail'; Rule = 'LINT-SKILL-UNUSED'; Path = 'family'
+           SkillPolicy = @{ Skills = @(@{ Name = 'kit' }); OptionalSkills = @(@{ Name = 'extra'; MinVersion = '1.0.0'; Tools = @('extra.list', 'extra.read') }) }
+           Agents = @(@{ Id = 'dev'; OptionalSkills = @('extra'); Template = @('# Dev', 'With the extra skill, call extra.read.', '## Output', 'Report.') }
+                      @{ Id = 'rev'; OptionalSkills = @('extra'); Template = @('# Rev', '## Output', 'Report.') }) }
+        @{ Name = 'a longer tool name does not count as naming an optional tool'; Expect = 'fail'; Rule = 'LINT-SKILL-UNUSED'; Path = 'family'
+           SkillPolicy = @{ Skills = @(@{ Name = 'kit' }); OptionalSkills = @(@{ Name = 'extra'; MinVersion = '1.0.0'; Tools = @('extra.read') }) }
+           Agents = @(@{ Id = 'dev'; OptionalSkills = @('extra'); Template = @('# Dev', 'Call extra.read_all or my.extra.read.', '## Output', 'Report.') }) }
+        @{ Name = 'an optional skill no agent lists fails: an absent key means none'; Expect = 'fail'; Rule = 'LINT-SKILL-UNUSED'; Path = 'family'
+           SkillPolicy = @{ Skills = @(@{ Name = 'kit' }); OptionalSkills = @(@{ Name = 'extra'; MinVersion = '1.0.0'; Tools = @('extra.read') }) }
+           Agents = @(@{ Id = 'dev'; Template = @('# Dev', '## Output', 'Report.') }) }
 
         # ---- LINT-TOPIC ----
         @{ Name = 'an unknown topic id fails at its source line'; Expect = 'fail'; Rule = 'LINT-TOPIC'; Path = 'souls/rev.md'; Line = 3

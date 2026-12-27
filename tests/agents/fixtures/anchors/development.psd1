@@ -18,7 +18,7 @@
 @{
   Anchors = @(
     # Runtime strings the SOULs match on
-    @{ Text = 'You are a delegated sub-agent.'; In = 'all'; Except = @('artifact-creator') }
+    @{ Text = 'begins "You are a sub-agent:"'; In = 'all'; Except = @('artifact-creator') }
     @{ Text = 'You are a delegated sub-agent working at depth'; In = 'all'; Except = @('artifact-creator') }
     @{ Text = 'You are executing one step of a larger plan.'; In = 'all'; Except = @('artifact-creator') }
     @{ Text = 'Tool ''<name>'' execution rejected by approval gate.'; In = 'all'; Except = @('artifact-creator') }
@@ -73,6 +73,17 @@
     @{ Text = 'READY_TO_SHIP | NOT_READY'; In = @('release-engineer') }
     @{ Text = 'HEALTHY | DEGRADED | NO_SIGNAL'; In = @('release-engineer') }
     @{ Text = 'PASSES | FAILS'; In = @('agent-engineer') }
+    # 4.0 for Sophon v3: the delegation contract, the follow-up mode, the change boundary
+    @{ Text = 'READY | WAITING | NEEDS_YOU'; In = @('release-engineer') }
+    @{ Text = 'Nothing is watching this pull request now.'; In = @('release-engineer') }
+    @{ Text = 'agent.children {action:"read"'; In = 'lead' }
+    @{ Text = '= UNVERIFIED, never refuted'; In = 'lead' }
+    @{ Text = 'No skill, not connected, or refused as a sub-agent'; In = @('debugger') }
+    @{ Text = '"dependencies: not checked"'; In = @('security-reviewer') }
+    @{ Text = 'gets readOnly:true and no tools list'; In = 'lead' }
+    @{ Text = '<base>:REVIEW.md'; In = @('code-reviewer', 'lead-developer') }
+    @{ Text = '## The change boundary'; In = @('platform-engineer') }
+    @{ Text = 'MODE: ci | infra | observe.'; In = @('platform-engineer') }
     # 3.0 findings-block lines (15b-findings-block)
     @{ Text = 'CANNOT_VERIFY:'; In = @('accessibility-reviewer', 'code-reviewer', 'lead-developer', 'security-reviewer') }
     @{ Text = 'DECLINED:'; In = @('accessibility-reviewer', 'code-reviewer', 'lead-developer', 'security-reviewer') }
@@ -148,7 +159,7 @@
     @{ Text = 'MODE is gate, regression, write-tests, strategy, gaps, ui, perf or probe.'; In = @('qa-engineer') }
     @{ Text = 'MODE: discover | analyst | brief | prd | prioritise | pre-mortem.'; In = @('product-manager') }
     @{ Text = 'MODE: spec | slice | refine | validate | accept | replan | triage.'; In = @('product-owner') }
-    @{ Text = 'MODE: check | ship | deploy | watch | upgrade | rollback.'; In = @('release-engineer') }
+    @{ Text = 'MODE: check | ship | follow-up | deploy | watch | upgrade | rollback.'; In = @('release-engineer') }
     @{ Text = 'MODE: design | rule | test | review | diagnose.'; In = @('agent-engineer') }
     @{ Text = 'SUBJECT (the idea, question or document) and SOURCES'; In = @('product-manager') }
     @{ Text = 'STORY (a story or requirements path), PLAN (the plan that built it) and CHECKS'; In = @('product-owner') }
@@ -177,15 +188,15 @@
     @{ Text = '## Untrusted content and secrets'; In = 'all' }
     @{ Text = '## Memory and the library'; In = 'all'; Except = @('artifact-creator') }
     @{ Text = 'Remember: <one fact for the parent to store>'; In = 'all'; Except = @('artifact-creator') }
-    @{ Text = 'supersedes "<mem_ id>"'; In = 'all'; Except = @('artifact-creator') }
+    @{ Text = 'supersedes "f:<handle>"'; In = 'all'; Except = @('artifact-creator') }
     @{ Text = 'review by <date + 90 days>'; In = @('accessibility-reviewer', 'security-reviewer') }
     @{ Text = 'Dashboard → Memory'; In = 'all'; File = 'README' }
     # 3.1.1 agent-scoped memory (19-memory, artifact-creator role text): every memory.write and memory.list names the agent scope
     @{ Text = 'scope:"agent"'; In = 'all' }
-    @{ Text = 'Supersede or memory.forget only ids it lists'; In = 'all'; Except = @('artifact-creator') }
+    @{ Text = 'Supersede or memory.forget only what it lists'; In = 'all'; Except = @('artifact-creator') }
     @{ Text = 'verbatim lines that apply from the user, AGENTS.md, the plan or recalled memory'; In = 'lead' }
     @{ Text = 'from the spec, the user, project rules, recalled memory'; In = @('lead-developer') }
-    @{ Text = '## What''s new in 3.1.1'; In = 'all'; File = 'README' }
+    @{ Text = '## What''s new in 4.0.0'; In = 'all'; File = 'README' }
     # 3.1 workflows on request (19b-workflows; per-agent AllowRestrictedMentions) and heartbeats (19c-heartbeat, HEARTBEAT.md)
     @{ Text = '## Workflows on request'; In = @('agent-engineer', 'lead-developer', 'release-engineer') }
     @{ Text = 'info.request "Workflow": [Create and run once (Recommended)] [Create only] [Change something] [Stop]'; In = @('agent-engineer', 'lead-developer', 'release-engineer') }
@@ -198,6 +209,10 @@
     @{ Text = 'automatic approval switch off'; In = @('product-manager', 'release-engineer', 'security-reviewer'); File = 'README' }
   )
   Removed = @(
+    @{ Text = 'You are a delegated sub-agent.'; Why = 'Sophon v3 opens the Interaction section of a sub-agent with "You are a sub-agent:"; the first-message sentence is unchanged and still anchored' }
+    @{ Text = 'supersedes "<mem_ id>"'; Why = 'memory v3 has f: handles' }
+    @{ Text = 'Supersede or memory.forget only ids it lists'; Why = 'reworded for f: handles; the rule stays' }
+    @{ Text = 'MODE: check | ship | deploy | watch | upgrade | rollback.'; Why = 'release-engineer gains the follow-up mode in 4.0; every earlier mode word stays' }
     @{ Text = 'MODE is gate, regression, write-tests, strategy, gaps or ui.'; Why = 'qa-engineer gains the perf and probe modes in 3.0; every 2.1.0 mode word stays, and the new list is anchored instead' }
     @{ Text = 'CLEAN | ISSUES'; Why = 'the all-roles VERDICT line of 15b-findings-block goes in 3.0; security-reviewer states its words as "VERDICT CLEAN or ISSUES", which is anchored instead' }
     @{ Text = 'READY | NEEDS_DECISION'; Why = 'the all-roles VERDICT line of 15b-findings-block goes in 3.0; software-architect states its words as "VERDICT READY or NEEDS_DECISION", which is anchored instead' }
@@ -242,5 +257,13 @@
     @{ Text = '(preference, user)'; File = 'SOUL'; Since = '3.1.1'; Why = '19-memory stores the user''s preferences in the agent scope too' }
     @{ Text = 'your user memory'; File = 'README'; Since = '3.1.1'; Why = 'security-reviewer records an accepted risk in its own memory' }
     @{ Text = '(`memory.write`, user scope)'; File = 'README'; Since = '3.1.1'; Why = 'artifact-creator stores preferences in the agent scope' }
+    @{ Text = 'cover you only if agent.list shows your source'; File = 'SOUL'; Since = '4.0.0'; Why = 'on Sophon v3 permission modes and rules cover a Marketplace agent like any other' }
+    @{ Text = '[['; File = 'SOUL'; Since = '4.0.0'; Why = 'memory v3 reads no wikilinks; the about field links a fact' }
+    @{ Text = 'mem_ id'; File = 'SOUL'; Since = '4.0.0'; Why = 'memory v3 uses f: handles' }
+    @{ Text = 'gets the 2.x brief'; File = 'SOUL'; Since = '4.0.0'; Why = '4.0 runs on Sophon v3 only; there is no 2.x companion' }
+    @{ Text = 'garbled vote = REFUTED'; File = 'SOUL'; Since = '4.0.0'; Why = 'a missing vote is unverified; it never drops a finding' }
+    @{ Text = 'raw final text'; File = 'SOUL'; Since = '4.0.0'; Why = 'v3 puts its own result line first and shortens a long report' }
+    @{ Text = 'Upgrading from 2.x'; File = 'README'; Since = '4.0.0'; Why = 'Sophon 3.0 is a new installation that takes over no 2.x data' }
+    @{ Text = '[[wikilinks]]'; File = 'README'; Since = '4.0.0'; Why = 'memory v3 reads no wikilinks' }
   )
 }

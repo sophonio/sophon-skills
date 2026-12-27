@@ -201,25 +201,28 @@ offline test file (see [`tests/README.md`](tests/README.md)).
 ## Agents
 
 The agents in `agents/` are Sophon agent packages, not skills, and follow their own rules. There
-are twenty-six packages in three families, registered in `build/agent-src/families.psd1`:
-**development** 3.0.0 (twenty development agents and Artifact Creator, `build/agent-src/family.psd1`),
-**video** (`video-producer`, `build/agent-src/families/video/family.psd1`) and **science** 1.0.0
-(four agents, `build/agent-src/families/science/family.psd1`).
+are twenty-seven packages in three families, registered in `build/agent-src/families.psd1`:
+**development** 4.0.0 (twenty-one development agents and Artifact Creator, `build/agent-src/family.psd1`),
+**video** 2.0.0 (`video-producer`, `build/agent-src/families/video/family.psd1`) and **science** 2.0.0
+(four agents, `build/agent-src/families/science/family.psd1`). All of them are for Sophon 3.0 and
+later only, and nothing is published before the final Sophon 3.0.
 
 - Each `agents/<id>/SOUL.md` is generated, and so is each development agent's `README.md`. Edit the
   sources of its family (the `souls/`, `fragments/soul/`, `readmes/` and `fragments/readme/`
   folders beside its family file), then run `pwsh -File build/Compose-AgentSouls.ps1`. Never edit a
   SOUL.md or a generated README.md by hand. Families share no fragments.
 - An agent may use a skill's tools only through its family's `SkillPolicy`: the skill goes in
-  `requires.skills`, its tools may be named and pinned, and they never go in `requires.tools`. The
+  `requires.skills`, its tools may be named and pinned, and they never go in `requires.tools`. A skill
+  that an agent can do without goes in `SkillPolicy.OptionalSkills` and the roster key
+  `OptionalSkills`: its tools may be named, never pinned or required. The
   development family's skill is `craft-reference`, which is generated from `build/craft-reference/`
   (`python -B build/craft-reference/generate.py`); never edit `skills/craft-reference/` by hand.
 - A new discipline rule is registered in the family's `Method` key with one excuse table and a
   pressure scenario whose control arm fails without it (see [`CLAUDE.md`](CLAUDE.md), "Method").
 - Before a PR, run `pwsh -NoProfile -File build/Test-AgentSources.ps1` and the scenario lint,
   `pwsh -NoProfile -File tests/agents/evals/Invoke-AgentEvals.ps1 -ValidateOnly` (CI runs both with
-  `-Release`, together with `Compose-AgentSouls.ps1 -Check`). With Sophon CLI 2.2.x installed, also run
-  `pwsh -NoProfile -File tests/agents/Test-AgentPackages.ps1`; without it, add `-SourceOnly`.
+  `-Release`, together with `Compose-AgentSouls.ps1 -Check`). With Sophon CLI 3.0.x installed, also run
+  `pwsh -NoProfile -File tests/agents/Test-AgentPackages.ps1`; without it, add `-SourceOnly`. Add `-Parallel` to run the sections side by side.
 - A count of agents, packages or companions in the documents must match the rosters (`DOC-COUNT`,
   checked by `Test-AgentSources.ps1`).
 - Agents are published by hand through the Marketplace wizard, never with

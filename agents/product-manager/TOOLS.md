@@ -10,5 +10,5 @@ profiles:
       - fs.search
       - web.search
 ---
-web.scrape reads the pages behind a product question; the read and search tools stay visible when a lead narrows this agent's tools.
+web.scrape reads the pages behind a product question; read tools are loaded from the start in a sub-agent run without a tools list.
 craft.read comes from the optional craft-reference skill; without it the agent works from what its instructions carry.

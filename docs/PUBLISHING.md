@@ -196,7 +196,8 @@ order is fixed:
    uploaded with `Publish-MarketplacePackages.ps1`.
 
 The agent's `requires.skills[].minVersion` must be a version that is approved and live. Raise it
-only after the newer skill version is approved, and bump the agent version when you do.
+only after the newer skill version is approved, and bump the agent version when you do. Skills in a
+family's `SkillPolicy.OptionalSkills` are not in `requires`, so they do not hold an agent back.
 
 The science family follows the same order: publish and get `science-evidence`,
 `science-literature` and `science-statistics` approved, then upload the three specialists and
@@ -206,45 +207,41 @@ The science family follows the same order: publish and get `science-evidence`,
 The same order holds for `craft-reference`, which every development agent except Artifact Creator
 requires. Run `python -B build/craft-reference/generate.py --check --release` and
 `pwsh -NoProfile -File build/craft-reference/Test-CraftSources.ps1` first; the release check fails
-while a topic source is unpinned or the owner's sign-off of the Sophon topics is missing. The
-development family 3.0.0 was published in this order, by hand (the 3.0.0 procedure; 3.1.0 follows
-below):
+while a topic source is unpinned or the owner's sign-off of the Sophon topics is missing.
 
-1. Check the five new slugs while signed in: `craft-reference`, `product-owner`, `product-manager`,
-   `release-engineer` and `agent-engineer` (skill and agent names share one namespace). A hit not
-   owned by Buildersoft stops the release.
-2. Publish `craft-reference` 1.0.0 (`pwsh -File build/Publish-MarketplacePackages.ps1 -Skills
+**Publishing 4.0.0 (development), 2.0.0 (video and science).** These versions run on Sophon 3.0 and
+later only. **Publish nothing before the final Sophon 3.0**, which has no date yet. Nothing was run
+live on v3 so far. The order, by hand:
+
+1. Re-pin the tool catalogue and the scanner rules (`build/agent-src/catalog/sophon-tools.psd1` and
+   `scan-rules.psd1`) to the Sophon 3.0 tag, and check every quoted runtime string against that tag.
+   If the sub-agent work changed or did not ship, stop and rewrite the text. Then run
+   `pwsh -NoProfile -File tests/agents/Compare-SophonDigest.ps1 -Require -SophonCommit <3.0 tag>` and,
+   once it passes, change the default of its `-SophonCommit` parameter to that tag: it still reads the
+   Dashboard tokens at the 2.2.2 commit `a431e1a64`.
+2. Run the release-candidate sequence and the live evaluation ([AGENTS.md](AGENTS.md) section 13).
+3. Publish `craft-reference` 1.1.0 (`pwsh -File build/Publish-MarketplacePackages.ps1 -Skills
    craft-reference`) and wait until it is **approved**, not only `pendingReview`. An agent uploaded
    before then is refused with `moderation.unresolved_requirements`.
-3. Upload the four new agents in the Marketplace wizard. A 2.1.0 lead does not know them, so they can
-   wait in review without affecting anyone.
-4. Upload the fifteen existing companions and Artifact Creator (Artifact Creator has no skill
-   dependency).
-5. Upload `lead-developer` last, so that a user who takes the new lead finds every companion at 3.0.0.
-6. Announce when all 21 agents are approved, then tag `agents-v3.0.0` and commit its `SHA256SUMS` as
-   the baseline for 3.0.x.
+4. Upload the companions and Artifact Creator in the Marketplace wizard (Artifact Creator has no
+   skill dependency). Leave Platform Engineer out.
+5. Upload `lead-developer` last, so that a user who takes the new lead finds every companion at 4.0.0.
+6. Upload `platform-engineer` only after it has beaten a plain agent in the live comparison. Its slug
+   is new, so check it first as in section 6, step 0.
+7. Announce when every uploaded agent is approved, then tag `agents-v4.0.0` and commit its
+   `SHA256SUMS` as the baseline for 4.0.x.
 
-The owner runbook for the 3.0.0 release, with the sweep, the install previews, the smoke scenarios, the
-ship rule and the tag, is [the release checklist](plans/2026-11-25-agents-v3-release-checklist.md).
-
-That is 22 uploads. The hourly upload limit is a deployment setting (the Marketplace source defaults to
+Steps 3 to 5 are 22 uploads. The hourly upload limit is a deployment setting (the Marketplace source defaults to
 500 for one publisher), so confirm the production value before planning the sitting. Publishing stays
 manual: nothing on merge or in CI uploads an agent, and the full runbook is in
 [AGENTS.md](AGENTS.md) section 13.
 
-**Publishing 3.1.0.** No slug is new and `craft-reference` is unchanged, so steps 1 to 3 drop out:
-upload the nineteen companions and Artifact Creator first and `lead-developer` last, then tag
-`agents-v3.1.0` and commit its `SHA256SUMS`. Release Engineer, Security Reviewer and Product Manager
-gained required tools for their heartbeat, so their update waits for one review. Run the release
-checklist of [the 3.1.0 design](plans/2026-11-30-agents-platform-features-design.md) first.
-Video Producer 1.1.0 is a new upload of its own, after `ffmpeg-video` is approved. The science
-family moves to 1.1.0 and stays unpublished until its live evaluation passes.
+Video Producer 2.0.0 is an upload of its own, after `ffmpeg-video` is approved. The science family
+stays unpublished until its live evaluation passes.
 
-**Publishing 3.1.1.** The same order as 3.1.0; it replaces 3.1.0 if 3.1.0 was never uploaded. Every
-memory.write moves to Sophon's agent scope ([the 3.1.1 design](plans/2026-12-06-agent-scoped-memory-design.md)),
-with no pin or `requires` change. Run PRS-MC1 to PRS-MC3 live with the `-Omit memory-capture` control arm
-first, then tag `agents-v3.1.1`. Video Producer and the science family move to 1.1.1 (science stays
-unpublished until its live evaluation passes).
+**History.** 3.0.0 was published by hand in the order skill, new agents, existing companions, lead; its
+runbook is [the release checklist](plans/2026-11-25-agents-v3-release-checklist.md). 3.1.1 (video and
+science 1.1.1) was not published, and 4.0.0 replaces it.
 
 ## 8. Releasing a vendored skill (ffmpeg-video)
 

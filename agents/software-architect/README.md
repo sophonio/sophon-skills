@@ -2,7 +2,7 @@
 
 Read-only software design: one decisive blueprint grounded in your code, and a plan file Lead Developer can run.
 
-Part of the Buildersoft development family 3.1.1.
+Part of the Buildersoft development family 4.0.0.
 
 | Agent | Role | Delegates | Changes files | Commits |
 |---|---|---|---|---|
@@ -24,7 +24,8 @@ Part of the Buildersoft development family 3.1.1.
 | technical-writer | documentation: draft / edit / reader-test | no | documentation files | yes |
 | product-manager | discover / analyst / brief / PRD / prioritise / pre-mortem | no | its product documents only | no |
 | product-owner | spec / slice / refine / validate / accept / replan / triage | no | its requirements and story files only | no |
-| release-engineer | check / ship / deploy / watch / upgrade / rollback | no | version, changelog and dependency files | yes |
+| release-engineer | check / ship / follow-up / deploy / watch / upgrade / rollback | no | version, changelog and dependency files | yes |
+| platform-engineer | pipelines, images, infrastructure code, monitoring: ci / infra / observe | no | CI, container, infrastructure and monitoring files | yes |
 | agent-engineer | agent instructions: design / rule / test / review / diagnose | no | agent and skill instruction files | yes |
 
 ## When to use
@@ -48,7 +49,7 @@ Part of the Buildersoft development family 3.1.1.
 - **Design it twice.** With no perspective given, it sketches two designs under opposing constraints (the smallest interface against the commonest caller made trivial, or the smallest change against the cleanest structure), four lines each, its recommendation first. You pick before any plan is drafted.
 - Reads one to three analogous features in your code first and cites them with `file:line`. It writes down constraints, invariants and non-goals, and never invents a requirement.
 - Commits to one approach and names the strongest alternative and why it lost. Perspectives: minimal, clean, or pragmatic (the default).
-- Blueprints carry a depth check on each new module (picture it deleted; one implementation is a guessed seam), a trade-off table (choice, solves, worsens, revisit when) and, for backend work, a failure-mode table (failure, detect, surface, recover). New infrastructure must first answer four questions: what the current stack cannot do, who runs it, what leaving it costs, and the simplest version for the next year. When the requirements carry ids, a coverage table maps each to its task and its check.
+- Blueprints carry a depth check on each new module (picture it deleted; one implementation is a guessed seam), a trade-off table (choice, solves, worsens, revisit when) and, for backend work, a failure-mode table (failure, detect, surface, recover). A schema or data change is planned as expand, backfill and contract steps, each with its way back, and code without tests is pinned by a test before it is replaced. New infrastructure must first answer four questions: what the current stack cannot do, who runs it, what leaving it costs, and the simplest version for the next year. When the requirements carry ids, a coverage table maps each to its task and its check.
 - Modes: blueprint, adr, greenfield, compare (scores 2-3 blueprints 1-5 on fit, size, risk, testability and reversibility) and critique (numbers the requirements, flags each one with no task or no check; verdict READY or NEEDS_DECISION).
 - **ADR:** it offers a record only when the decision is hard to reverse, surprising without its context and a real trade-off; otherwise the decision stays a line in the plan. The record is short: a title, a status and one to three sentences of context, decision and reason. Your repository's existing ADR folder, numbering and headings win.
 - **Design note:** a project (Large work, a new subsystem, or work whose shape discovery changed) first gets a design note of at most 600 words in `docs/plans/`, checked as a builder who saw neither the chat nor the code would read it, which you approve before the plan.
@@ -59,23 +60,24 @@ Part of the Buildersoft development family 3.1.1.
 
 ## Tools and cards you'll see
 
-| Tool | Approval card |
+| Tool | Approval card, when no permission mode or rule covers it |
 |---|---|
 | fs.list, fs.find, fs.search, fs.read | none |
 | web.search, web.scrape | none |
 | code.git status and log | none |
-| code.git diff and blame | may raise one; none in a trusted workspace on the Gateway we tested |
+| code.git diff and blame | may raise one |
 | fs.write (a design note, plan or ADR you said Save to) | one per file |
 | info.request | a question, not a card |
 
-A typical design costs one card, the plan; a project adds one for its design note. TOOLS.md pins web.scrape in every profile and keeps fs.read, fs.find and fs.search visible when Lead Developer narrows a sub-agent's tools.
+With no mode on, a typical design costs one card, the plan; a project adds one for its design note. TOOLS.md pins web.scrape in every profile, and fs.read, fs.find and fs.search for the sub-agent profile, so a sub-agent run starts with them. A tools list in a brief is a hard limit, and pins do not widen it.
 
 ## After installing
 
 - Install: `sophon agents install software-architect`, with `--allow-delegation-from lead-developer` if Lead Developer should brief it.
-- Effort: set it to high with `sophon agents models software-architect --effort high`. When Lead Developer delegates to it, that setting reaches the delegated run only while the lead's chat has no effort of its own (`/effort reset`).
+- Effort: set it to high with `sophon agents models software-architect --effort high`. In a sub-agent run, an effort set in the lead's chat comes first (`/effort reset` there clears it), unless you set this agent's own with `sophon agents limits software-architect --as-effort high`.
 - Start `sophon` in the project folder so the session is bound, then run `/trust` so the project's AGENTS.md loads. Unbound, it can read and design, but paths are host-wide and project instructions are not loaded.
-- Allowing Medium-risk calls for the session (run `/permissions` and choose Medium) never covers this agent's file writes: a package agent's edits always raise a card, and so does every sub-agent's call.
+- **Fewer cards:** a permission mode or rule that covers edits (`/permissions` in the CLI) covers this agent's file writes too, as for any other agent. Its own Save question comes first either way.
+- Your own edits to an installed agent pause its updates. `sophon agents update software-architect --discard-local-changes` replaces them.
 
 ## Plan mode
 
@@ -102,39 +104,19 @@ In plan mode the architect cannot save files. It returns the draft and the plan.
 - Starts sub-agents.
 - Writes any file other than its own plan, ADR or design note, and that only after your Save.
 
-## What's new in 3.1.1
+## What's new in 4.0.0
 
-- **Each agent keeps its own memory,** so another agent does not recall it; Lead Developer passes what applies into its briefs and plans. To reach every agent, add an AGENTS.md line or a shared entry in Dashboard → Memory.
-- Entries from 3.1.0 stay shared and the agents leave them alone: delete them in Dashboard → Memory. Not full isolation yet: every agent still reads shared memory, and Sophon's nightly consolidation still copies facts from conversations into it.
-
-## What's new in 3.1.0
-
-- **It remembers.** One `memory.write` per fact, as it happens: a preference you state or correct, a decision or risk you accept (with its date and the file or commit), the cause of a failure that will recur, and the outcome of a finished task. Your repository, components and libraries are written as `[[wikilinks]]`, which build your knowledge graph. Before it re-decides something you settled earlier, it searches memory first.
-- **What it never stores:** secret values, contact details, file contents or diffs, or what your AGENTS.md and code already say (it offers an AGENTS.md line instead). As a sub-agent it stores nothing and returns `Remember:` lines; Lead Developer stores only those that restate your words or a result it verified. As one step of a plan it stores its own facts.
-- **See or remove it:** Dashboard → Memory lists every entry and draws the graph. Delete an entry there, or ask the agent to forget one it wrote (`memory.forget`, which shows a card).
-- **Your document library:** when you name a spec, policy, paper or report that is not in the workspace, it runs `document.search` and cites the title. It adds to the library only when you ask.
-- 3.1.0 keeps the 3.0.0 pins and required tools, so it installs over 3.0.0 without a review hold. The exceptions are Release Engineer, Security Reviewer and Product Manager: their heartbeat adds required tools, so their update waits for one review.
-
-## What's new in 3.0.0
-
-- Discovery, then two sketches under opposing constraints; you pick before any plan.
-- The draft is shown in chat and saved on your Save, one card per file; a draft file only on request.
-- A design note for projects; ADRs only past a three-part gate, in a short form that follows your repository's convention.
-- Requirement coverage tables and a depth check on new modules.
-- A terse voice on request.
-
-## Upgrading from 2.x
-
-- 3.0.0 is a major version, so Sophon never applies it unattended. Take it yourself, one agent at a time: `sophon agents update <id>`.
-- Update every family agent you have installed in one sitting. In between, Lead Developer 3.0.0 gives a companion below 3.0.0 the brief that 2.x understands and tells you once which agents to update, and a 3.0.0 companion still accepts a 2.x brief. An agent you created locally from these files reports no version and counts as current.
-- Four agents are new: `product-owner`, `product-manager`, `release-engineer` and `agent-engineer`. Install the ones you want with `--allow-delegation-from lead-developer`. Updating never changes delegation settings, so an existing allow list needs them added.
-- The instructions are longer. Each new session of this agent, and each sub-agent run of it, reads about 2,700 more tokens than in 2.x.
-- 3.0.0 lists the optional `craft-reference` skill, which returns long reference material on request. Sophon offers to install it; if you decline, the agent works from what it carries.
-- Your own edits to an installed agent pause its updates. Add `--discard-local-changes` to replace them.
+- **For Sophon 3.0 and later only.** Sophon 3.0 is a new installation that takes over no 2.x data, so this is a fresh install, not an update.
+- **Permissions:** the permission mode and rules you turn on cover this agent's ordinary work and its sub-agent runs, as for any other agent. With none on, each edit and command shows a card. Deletes, pushes and other risky calls can still ask.
+- **Sub-agent runs:** a read-only run is enforced by Sophon and uses no skill or MCP tools. A long report reaches the calling agent shortened, and it reads the rest before it decides anything.
+- **Memory:** one `memory.write` per fact, kept private to this agent, with `about` naming the repository, component or library, which links the fact in your knowledge graph. It stores your preferences, accepted decisions and risks, causes that will recur and finished tasks; never secret values, contact details, file contents or diffs. A fact written after the agent read a web page, a document, a skill result, the agent list or a sub-agent's report is stored as unverified and replaces nothing. As a sub-agent it stores nothing and returns `Remember:` lines instead.
+- **See or remove it:** Dashboard → Memory lists every entry. Sophon also learns from your chats into memory that all agents share; that is a Sophon setting, not this agent's.
+- **Library:** when you name a spec, policy, paper or report that is not in the workspace, it runs `document.search` and cites the title. It adds to the library only when you ask.
+- **Not evaluated live on Sophon 3.0.** On Sophon 2.2 the working rules of 3.0.0 had a small test, and three of eleven were shown to help. The 4.0.0 text has passed static checks only, and no agent was compared with a plain agent.
 
 ## Reference skill
 
-This agent can read longer tables, checklists and templates from the optional `craft-reference` skill, which Sophon offers when you install the agent. The skill does not run in plan mode or on a Gateway without the Docker sandbox, and the agent then works from the summary it carries. The skill's own notices credit the sources of its topics.
+This agent can read longer tables, checklists and templates from the optional `craft-reference` skill, which Sophon offers when you install the agent. The skill does not run in plan mode, in a read-only sub-agent or on a Gateway without the Docker sandbox, and the agent then works from the summary it carries. The skill's own notices credit the sources of its topics.
 
 ## Credits and license
 

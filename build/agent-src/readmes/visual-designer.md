@@ -36,7 +36,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 ## Tools and cards you'll see
 
-| Action | Card |
+| Action | Card, when no permission mode or rule covers it |
 |---|---|
 | Reading and searching files, `code.git` status and log, `canvas.render` previews, `browser.screenshot`, `web.scrape`, `media.image` reads (`info`), the todo list | none |
 | Each `image.generate` call | one each |
@@ -50,10 +50,10 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 - Install: `sophon agents install visual-designer --allow-delegation-from lead-developer` (drop the flag if you do not use Lead Developer). Pick it with `/agent visual-designer`.
 - **Effort:** the default is fine.
-- **Allowed Medium-risk calls for the session** never cover this agent's edits, commits, shell commands or image generation, nor any call it makes as a sub-agent.
+- **Permission modes and rules** (accept edits, remembered commands, allow all; `/permissions` in the Sophon CLI) cover this agent's ordinary work and its runs for Lead Developer, as for any other agent. With none on, each edit, command and generated image shows a card. Deletes and pushes are graded High and may still ask. A call that was held says "was not run": the agent does not repeat it, goes on with work that does not need it and tells you what is left.
 - **Bind and trust the folder:** run `sophon` in the repository, then `/trust` so its AGENTS.md or CLAUDE.md conventions load.
 - **Image mode** needs an image provider configured in Settings > Tools (DALL-E, Fal, Stability, Imagen, Replicate or Together). It uses the provider you name, else DALL-E; if that one has no key it asks which to use, and stops and names the setting if none is configured.
-- **Screenshots** of a page need a dev server you started yourself; it never starts one.
+- **Screenshots** of a page need a dev server you started yourself; it never starts one. `browser.screenshot` opens a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on.
 
 ## Works best with
 
@@ -78,13 +78,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Imitate a named artist's style, or use real people, logos or trademarks you did not supply; it never draws Sophon's logo or mark.
 - Start dev servers, or push without your choice in the Git menu.
 
-{{> readme/81-upgrade-3-1}}
-
-## What's new in 3.0.0
-
-- The concept comes first and waits for your answer; motion wiring is `frontend-developer`'s alone; the five self-tests run before an asset is shown.
-
-{{> readme/80-upgrade-3}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

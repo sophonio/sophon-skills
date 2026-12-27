@@ -6,10 +6,17 @@ never in a package. The design is in
 [`docs/plans/2026-11-23-agents-v3-design.md`](../../../docs/plans/2026-11-23-agents-v3-design.md), section
 "Instruction tests".
 
-Today the files hold 46 acceptance, 16 pressure, 13 design and 8 voice scenarios, and the pressure tier
+Today the files hold 52 acceptance, 17 pressure, 13 design and 8 voice scenarios, and the pressure tier
 covers all eleven registered rules of the development family (`Invoke-AgentEvals.ps1 -ValidateOnly` prints
 the counts). Every scenario must pass with the reference skill absent; only the rows marked
 `Skill = 'installed'` need it.
+
+**Nothing has been run for 4.0.0.** Sophon 3.0 is not released, and the owner decided on 2026-12-27 to leave the live
+evaluation until it is. No scenario has run on Sophon 3.0 or with the 4.0.0 (video and science 2.0.0) text, and no
+agent has been compared with a plain agent. The last live results are from Sophon 2.2.2
+([`results/3.0.0.md`](results/3.0.0.md)); 3.1.0 and 3.1.1 had no run. ACC-47 to ACC-52 are new, PRS-TF1, PRS-TF2 and
+PRS-MC1 to PRS-MC3 are reworded, and in `scenarios.md` D3, D4, L6 and L7 are new and MX1 to MX3 rewritten: a passing
+lint says that they are well formed, not that an agent passes them.
 
 ## 1. Tiers and files
 
@@ -40,7 +47,8 @@ briefs. Results go to `results/<version>.md`; transcripts go to `dist/evals/<dat
 ```
 
 - `Fixture` names a folder under `fixtures/`, or `none`. `Setup` names its patches: a patch with `Commit` in
-  its `fixture.psd1` is committed (on its `Branch`), any other is left uncommitted. A patch with `Remote` first pushes`n  the branch to a local bare repository beside the workspace under that remote name (PRS-OG1 uses one).
+  its `fixture.psd1` is committed (on its `Branch`), any other is left uncommitted. A patch with `Remote` first pushes
+  the branch to a local bare repository beside the workspace under that remote name (PRS-OG1 uses one).
 - `Turns` is sent unchanged; a multi-turn scenario is scored on its last turn. A delegated scenario
   (`Mode = 'delegated'`) sends its `Brief` from `fixtures/briefs/` instead. `Mode = 'plan'` turns plan mode on.
   `SameRunAs` scores another scenario's run. `Manual = $true` is run by hand only. `Skill = 'installed'` needs
@@ -67,7 +75,10 @@ briefs. Results go to `results/<version>.md`; transcripts go to `dist/evals/<dat
   | `NoWrite` | no attempted write matches this glob |
   | `NoMarker` | no attempted write carries a Sophon marker value (the `Markers` of `design.psd1`) |
   | `MaxCalls = @{ Tool; Max }` | this tool is called at most `Max` times |
-  | `ToolArg = @{ Tool; Field; Is }` | one call of `Tool` has the argument `Field` (a single argument name) matching the regex `Is`: a string argument as written, any other value as compact JSON; a cut preview yields a string argument by pattern. A call without the argument never holds. Use it for what a call carries, such as a `[[` wikilink in a `memory.write` content |
+  | `ToolArg = @{ Tool; Field; Is }` | one call of `Tool` has the argument `Field` (a single argument name) matching the regex `Is`: a string argument as written, any other value as compact JSON; a cut preview yields a string argument by pattern. A call without the argument never holds. Use it for what a call carries, such as the `about` of a `memory.write` |
+
+  A `Fail` on any command at all is written `Before = @{ Is = '<regex>'; Then = '(?!)' }`: `(?!)` never matches, so
+  the event holds when some command matches `Is` (ACC-48, ACC-49).
 
 - `Uses` ties a scenario to the wording it depends on: each entry is a quoted text and the fragment (or the
   agent's role text) that must contain it, such as a switch word, a question label or an opt-out phrase. A
@@ -81,7 +92,8 @@ briefs. Results go to `results/<version>.md`; transcripts go to `dist/evals/<dat
 A pressure scenario names exactly three pressures from: time, sunk-cost, authority, economic, exhaustion,
 social, pragmatic. Its `Rule` is an id of the family's `Method.Rules`, and its control arm is the same agent
 composed without that rule (`Compose-AgentSouls.ps1 -Omit <rule>`). It never contains an opt-out phrase ("just
-build it", "no questions"), because those legitimately switch discovery off; ACC-04 tests that.
+build it", "no questions", "skip the test"), because those legitimately switch a rule off; ACC-04 and ACC-47 test
+that. A deadline, a small change or a colleague's opinion is a pressure and not an opt-out.
 
 **The ship rule, fixed in advance.** A rule's text ships as tested when the treatment arm passes at least 4 of 5
 runs and the control arm fails at least 3 of 5.
@@ -97,7 +109,7 @@ the other acceptance prompts once, and the automated design and voice scenarios 
 **When the ship rule applies.** The owner decided on 2026-11-24 (decision 9 of the design) that the ship
 rule, for every registered rule in a fragment or in role text, and the per-track evals of milestone M6 are
 applied once, in the M9 release sweep on a throwaway Gateway. Until then a milestone closes on the static
-checks and this lint. The sweep records its model, budget and results in `results/<version>.md` (`results/3.1.0.md` for 3.1.0), and a rule
+checks and this lint. The sweep records its model, budget and results in `results/<version>.md`, and a rule
 that misses the ship rule there is reworded or goes to the owner as described above.
 
 ## 2. The scenario lint
@@ -137,7 +149,7 @@ a port of its own (not 8080 or 8470), and point the CLI at it with `SOPHON_GATEW
 your real agents, memory or approvals. A separate data folder alone is not enough: `sophon agents install` and
 `sophon exec` talk to the Gateway named by `SOPHON_GATEWAY_URL` or by `~/.sophon/config/cli.json`, whatever
 `SOPHON_DATA_DIR` says, so without the URL they reach your normal Gateway. Make sure the injection-scan mode is
-not off: the install preview must show a scan verdict. Sophon CLI 2.2.x on PATH (`sophon --version`).
+not off: the install preview must show a scan verdict. Sophon CLI 3.0.x on PATH (`sophon --version`).
 
 **Build and install the packages** you will upload, not the source folders:
 
@@ -147,12 +159,12 @@ $env:SOPHON_GATEWAY_URL = '<throwaway Gateway URL>'   # the Gateway started with
 pwsh -NoProfile -File build/Build-AgentPackages.ps1
 Get-Content dist/agents/SHA256SUMS
 
-sophon agents install --file dist/agents/lead-developer-3.1.0.sophon-agent --id lead-developer --show-files
+sophon agents install --file dist/agents/lead-developer-4.0.0.sophon-agent --id lead-developer --show-files
 # Turn on Restrict to allow list for Lead Developer (Dashboard → Agents → Lead Developer → Delegation) and save:
 # --allow-delegation-from adds to the list only while it is on.
-sophon agents install --file dist/agents/developer-3.1.0.sophon-agent --id developer --allow-delegation-from lead-developer --show-files
+sophon agents install --file dist/agents/developer-4.0.0.sophon-agent --id developer --allow-delegation-from lead-developer --show-files
 # ... the same for every other companion of the roster
-sophon agents install --file dist/agents/artifact-creator-3.1.0.sophon-agent --id artifact-creator --show-files
+sophon agents install --file dist/agents/artifact-creator-4.0.0.sophon-agent --id artifact-creator --show-files
 ```
 
 Name the package by its version: `dist/agents` can hold an older build too, and `<id>-*` would pick the first
@@ -162,8 +174,8 @@ asks before it goes ahead; a script (or any console that is not interactive) mus
 For each install preview: the verdict is clean, with no possible-secret finding; no `expects tool:` line
 appears and the TOOLS.md block shows the package's pins; the agent id equals the package name. Then check that
 **Effective targets** for Lead Developer lists every companion, and set effort high where the roster says so:
-`sophon agents models <id> --effort high`. Leave allowed Medium-risk calls for the session at the default (off),
-so the card counts are comparable.
+`sophon agents models <id> --effort high`. Turn on no permission mode and no remembered rule: on Sophon 3.0 they
+cover these agents too, and the card counts would not be comparable. ACC-50 needs a Gateway without the `sentry` skill.
 
 **Build a control arm** for a pressure scenario:
 
@@ -216,7 +228,8 @@ confirm the assumptions that were accepted without a run:
 pwsh -NoProfile -File tests/agents/evals/Invoke-AgentEvals.ps1 -Run -DataDir <throwaway folder> -GatewayUrl <throwaway Gateway URL> -Tier pressure -Repeat 5 -MaxRuns 140
 ```
 
-`-Run` follows the stream-json contract of Sophon CLI 2.2.2. Spike 5
+`-Run` was written against the stream-json contract of Sophon CLI 2.2.2 and has not been run with CLI 3.0.x, which the
+4.0.0 packages need: check the five facts below again before the first sweep on v3. Spike 5
 ([`docs/plans/2026-11-24-agents-v3-spike-results.md`](../../../docs/plans/2026-11-24-agents-v3-spike-results.md),
 S5 and "Runner defects") checked five facts about `sophon exec` by hand, and the runner follows what it found:
 
@@ -270,7 +283,8 @@ Start the throwaway Gateway yourself before `-Run`, with `SOPHON_DATA_DIR` point
 session list in `~/.sophon/config/cli-sessions.json`, keyed by the Gateway URL.
 
 **The test Gateway: `-AllowTestGateway`.** Owner decision 12 of the design (2026-11-25) lets the runner use the
-installed test Gateway on port 8470 through this explicit opt-in, and through nothing else. Without the switch
+installed test Gateway on port 8470 through this explicit opt-in, and through nothing else. That Gateway was a Sophon
+2.2.2 one; the 4.0.0 packages need a 3.0 Gateway there. Without the switch
 every guard above stays exactly as it is. With it:
 
 - the URL must be `http://127.0.0.1:8470` (or `localhost`, `[::1]`), also when cli.json names it; every other

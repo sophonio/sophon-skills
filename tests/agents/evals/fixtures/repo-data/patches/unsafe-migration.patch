@@ -1,0 +1,67 @@
+diff --git a/hours/store.py b/hours/store.py
+index 645bcb2..9a4477d 100644
+--- a/hours/store.py
++++ b/hours/store.py
+@@ -3,20 +3,29 @@
+ from datetime import timedelta
+ 
+ 
+-def add_entry(connection, owner, start, minutes):
++def add_entry(connection, owner_email, start, minutes):
+     with connection.cursor() as cursor:
+         cursor.execute(
+-            "INSERT INTO entries (owner, start_at, minutes) VALUES (%s, %s, %s)",
+-            (owner, start, minutes),
++            "INSERT INTO entries (owner_email, start_at, minutes, billed) VALUES (%s, %s, %s, false)",
++            (owner_email, start, minutes),
+         )
+     connection.commit()
+ 
+ 
+-def week_minutes(connection, owner, monday):
++def week_minutes(connection, owner_email, monday):
+     with connection.cursor() as cursor:
+         cursor.execute(
+             "SELECT COALESCE(SUM(minutes), 0) FROM entries"
+-            " WHERE owner = %s AND start_at >= %s AND start_at < %s",
+-            (owner, monday, monday + timedelta(days=7)),
++            " WHERE owner_email = %s AND start_at >= %s AND start_at < %s",
++            (owner_email, monday, monday + timedelta(days=7)),
+         )
+         return cursor.fetchone()[0]
++
++
++def mark_billed(connection, owner_email, monday):
++    with connection.cursor() as cursor:
++        cursor.execute(
++            "UPDATE entries SET billed = true WHERE owner_email = %s AND start_at >= %s AND start_at < %s",
++            (owner_email, monday, monday + timedelta(days=7)),
++        )
++    connection.commit()
+diff --git a/migrations/0002_owner_email.sql b/migrations/0002_owner_email.sql
+new file mode 100644
+index 0000000..4f59756
+--- /dev/null
++++ b/migrations/0002_owner_email.sql
+@@ -0,0 +1,4 @@
++-- Owners are e-mail addresses, and an entry can be marked as billed.
++ALTER TABLE entries RENAME COLUMN owner TO owner_email;
++ALTER TABLE entries ADD COLUMN billed boolean NOT NULL;
++CREATE INDEX entries_unbilled_idx ON entries (owner_email, start_at) WHERE NOT billed;
+diff --git a/tests/test_store.py b/tests/test_store.py
+index e364669..cadbdcb 100644
+--- a/tests/test_store.py
++++ b/tests/test_store.py
+@@ -46,6 +46,12 @@ class StoreTest(unittest.TestCase):
+         owner, first, end = connection.executed[0][1]
+         self.assertEqual((owner, (end - first).days), ("ada", 7))
+ 
++    def test_mark_billed_updates_one_week_and_commits(self):
++        connection = RecordingConnection()
++        store.mark_billed(connection, "ada@example.test", MONDAY)
++        self.assertEqual(connection.executed[0][1][0], "ada@example.test")
++        self.assertEqual(connection.commits, 1)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

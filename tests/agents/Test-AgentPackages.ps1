@@ -13,7 +13,9 @@
            for exit 0 with that text, else the text of an exit 1), and two -OutDir builds of the real tree that must be
            byte-identical.
       C D F G plus the lint, scan, manifest, toolsmd and heartbeat fixture suites (Invoke-AgentLintFixtures in
-           AgentLint.psm1; heartbeat: Test-HeartbeatMd, HB-FRONTMATTER, HB-TOOLS and HB-BODY).
+           AgentLint.psm1; heartbeat: Test-HeartbeatMd, HB-FRONTMATTER, HB-TOOLS and HB-BODY; optional: the
+           OptionalSkills keys across LINT-SKILL, the pins, HEARTBEAT.md, MAN-REQUIRES, MAN-SKILL-VERSION and
+           MAN-SKILL-TOOLS).
       D    plus a temporary copy with one fragment given a second heading and one stripped of its heading,
            which Test-AgentSources must fail with FRAGMENT-HEADING.
       E    plus the headroom boundaries (Get-AgentSoulBudget) and a temporary copy with a lowered developer cap and
@@ -28,7 +30,8 @@
       L    families, on a temporary copy holding the development family plus the media fixture family
            (tests/agents/fixtures/families/media): both compose and pass the source checks side by side, an id
            in two families fails, the legacy registry-less fallback, SkillPolicy (skill-tool mentions and pins,
-           requires.skills, ExtraRequiredTools, MAN-SKILL-VERSION), the per-agent Skills key (absent, all, none, schema),
+           requires.skills, ExtraRequiredTools, MAN-SKILL-VERSION), the per-agent Skills key (absent, all, none, schema), an optional skill
+           (OptionalSkills: the media SOUL, TOOLS.md prose and README name its tools; schema; one run with every misuse planted),
            AllowRestrictedMentions, and the development
            family still failing LINT-SKILL and MAN-REQUIRES as before; then the pulse fixture family
            (tests/agents/fixtures/heartbeat/family) on its own copy: the per-agent keys Heartbeat (HEARTBEAT.md as a sixth
@@ -54,19 +57,36 @@
 
     -SourceOnly skips J and K (no Sophon CLI needed). Prints PASS, FAIL or SKIP per section and exits 1 on any
     failure. Temporary folders live under the system temp folder and are removed at the end.
+
+    The sections share only the roster read at the start, so each block is a part that can run alone (-Part), and
+    -Parallel runs every part in a process of its own, a few at a time: the same checks, in the time of the slowest
+    part. A part that records no check fails, and -Parallel fails when a part does not report its result.
 .PARAMETER RepoRoot
     Repository root. Defaults to two folders above this script.
 .PARAMETER SourceOnly
     Run sections A-I, L, M and N only.
+.PARAMETER Part
+    Run only these parts: sources, compose, schema, budget, fixtures, headings, families, heartbeat, method, tables,
+    evals, anchors, lost-lines, digest, documents, and (not with -SourceOnly) cli, build. A comma list also works.
+.PARAMETER Parallel
+    Run every part (or the -Part ones) in child processes, at most -Throttle at a time.
+.PARAMETER Throttle
+    Parts at a time with -Parallel. Default 3: a part starts child processes of its own, about 300 MB together, and six
+    parts filled the memory and the processor of a 16 GB machine.
 .EXAMPLE
     pwsh -NoProfile -File tests/agents/Test-AgentPackages.ps1
 .EXAMPLE
     pwsh -NoProfile -File tests/agents/Test-AgentPackages.ps1 -SourceOnly
+.EXAMPLE
+    pwsh -NoProfile -File tests/agents/Test-AgentPackages.ps1 -SourceOnly -Parallel
 #>
 [CmdletBinding()]
 param(
     [string]$RepoRoot = (Join-Path $PSScriptRoot '../..'),
-    [switch]$SourceOnly
+    [switch]$SourceOnly,
+    [string[]]$Part = @(),
+    [switch]$Parallel,
+    [ValidateRange(1, 16)][int]$Throttle = 3
 )
 
 Set-StrictMode -Version Latest
@@ -105,6 +125,70 @@ function Add-Note([string]$Section, [string]$Message) { $items[$Section].Add([ps
 function Test-Check([string]$Section, [bool]$Condition, [string]$Message) {
     if ($Condition) { Add-Pass $Section $Message } else { Add-Fail $Section $Message }
     return $Condition
+}
+
+# The parts, slowest first (so -Parallel starts them first), each with the section that reports a part with no check.
+$partSections = [ordered]@{
+    schema = 'A'; families = 'L'; heartbeat = 'L'; budget = 'E'; evals = 'M'; documents = 'N'; compose = 'B'; method = 'M'
+    headings = 'D'; sources = 'A'; digest = 'M'; fixtures = 'C'; tables = 'M'; anchors = 'M'; 'lost-lines' = 'M'
+    build = 'K'; cli = 'J'
+}
+$cliParts = @('build', 'cli')
+# Not $Part from here on: sections use $part as a loop variable, and names ignore case.
+$partFilter = [string[]]@($Part | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+foreach ($name in $partFilter) {
+    if (-not $partSections.Contains($name)) { throw "Unknown part '$name'. Parts: $(@($partSections.Keys) -join ', ')" }
+    if ($SourceOnly -and $name -in $cliParts) { throw "Part '$name' needs the Sophon CLI; -SourceOnly leaves it out." }
+}
+$partState = @{ Current = ''; Before = 0 }
+
+function Get-CheckCount { return @($items.Values | ForEach-Object { $_ } | Where-Object { $null -ne $_.Ok }).Count }
+function Close-Part {
+    if (-not $partState.Current) { return }
+    if ((Get-CheckCount) -le $partState.Before) { Add-Fail $partSections[$partState.Current] "part $($partState.Current) recorded no check" }
+    $partState.Current = ''
+}
+function Enter-Part([string]$Name) {
+    # Opens a part: false when -Part leaves it out. The part before it must have recorded a check.
+    Close-Part
+    if (-not $partSections.Contains($Name)) { throw "Enter-Part: '$Name' is not in the part list" }
+    if ($partFilter.Count -gt 0 -and $Name -cnotin $partFilter) { return $false }
+    $partState.Current = $Name
+    $partState.Before = Get-CheckCount
+    return $true
+}
+
+if ($Parallel) {
+    $chosen = @(@($partSections.Keys) | Where-Object { ($partFilter.Count -eq 0 -or $_ -cin $partFilter) -and -not ($SourceOnly -and $_ -in $cliParts) })
+    $self = $PSCommandPath
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $runs = @($chosen | ForEach-Object -ThrottleLimit $Throttle -Parallel {
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            $childArgs = @('-NoProfile', '-NonInteractive', '-File', $using:self, '-RepoRoot', $using:RepoRoot, '-Part', $_)
+            if ($using:SourceOnly) { $childArgs += '-SourceOnly' }
+            $lines = @(& $using:pwsh @childArgs 2>&1 | ForEach-Object { "$_" })
+            [pscustomobject]@{ Part = $_; Code = $LASTEXITCODE; Seconds = [int]$watch.Elapsed.TotalSeconds; Lines = $lines }
+        })
+    $bad = [System.Collections.Generic.List[string]]::new()
+    $total = 0
+    foreach ($name in $chosen) {
+        $run = @($runs | Where-Object { $_.Part -ceq $name })
+        $verdict = @(foreach ($r in $run) { $r.Lines | Where-Object { $_ -clike "*Test-AgentPackages: PASS (part $name, *" } })
+        $count = if ($verdict.Count -eq 1) { [int][regex]::Match($verdict[0], ', (\d+) checks').Groups[1].Value } else { 0 }
+        $total += $count
+        if ($run.Count -eq 1 -and $run[0].Code -eq 0 -and $count -gt 0) {
+            Write-Host ('ok   {0,-11} {1,4} checks {2,4}s' -f $name, $count, $run[0].Seconds) -ForegroundColor Green
+            continue
+        }
+        $bad.Add($name)
+        Write-Host "FAIL $name" -ForegroundColor Red
+        if ($run.Count -eq 1) { foreach ($line in $run[0].Lines) { Write-Host "     $line" } } else { Write-Host '     the part did not report a result' }
+    }
+    Write-Host ''
+    if ($SourceOnly) { Write-Host 'CLI CHECKS NOT RUN (-SourceOnly)' -ForegroundColor Red }
+    if ($bad.Count -gt 0) { Write-Host "Test-AgentPackages: FAIL (parts $($bad -join ', '))" -ForegroundColor Red; exit 1 }
+    Write-Host "Test-AgentPackages: PASS ($($chosen.Count) parts, $total checks, $([int]$clock.Elapsed.TotalSeconds)s)" -ForegroundColor Green
+    exit 0
 }
 
 function Invoke-Native {
@@ -235,6 +319,7 @@ try {
     if ($SourceOnly) { Write-Host 'CLI CHECKS NOT RUN (-SourceOnly)' -ForegroundColor Red }
 
     # ---- A-I: Test-AgentSources on the real tree -----------------------------------------------------------
+    if (Enter-Part 'sources') {
     Write-Host 'Running build/Test-AgentSources.ps1 ...'
     $sources = Join-Path $RepoRoot 'build/Test-AgentSources.ps1'
     if (-not (Test-Path -LiteralPath $sources -PathType Leaf)) {
@@ -274,8 +359,10 @@ try {
             Add-Fail 'A' "Test-AgentSources.ps1 exited 0 although it printed $reported ERROR line(s)"
         }
     }
+    } # part sources
 
     # ---- B: composer fixtures and a reproducible compose ---------------------------------------------------
+    if (Enter-Part 'compose') {
     $composer = Join-Path $RepoRoot 'build/Compose-AgentSouls.ps1'
     $fixtureRoot = Join-Path $RepoRoot 'tests/agents/fixtures/compose'
     if (-not (Test-Path -LiteralPath $composer -PathType Leaf)) {
@@ -351,8 +438,10 @@ try {
             $null = Test-Check 'B' ($readmeOut.Count -eq $wantReadmes -and $readmeSame -eq $wantReadmes) "the -OutDir compose writes one README per agent of a family with a readmes/ folder ($readmeSame of $wantReadmes), each equal to agents/<id>/README.md; other families keep a hand-written README"
         }
     }
+    } # part compose
 
     # ---- A: optional per-agent metadata schema -------------------------------------------------------------
+    if (Enter-Part 'schema') {
     Import-Module (Join-Path $RepoRoot 'build/AgentFamily.psm1') -Force
     $schemaFamily = Get-AgentFamily -RepoRoot $RepoRoot
     $schemaAgent = $schemaFamily['Agents'][0]
@@ -471,9 +560,12 @@ try {
     } catch {
         Add-Fail 'I' "credits regression cases failed to run: $($_.Exception.Message)"
     }
+    } # part schema
+
     # ---- E: headroom and role caps ---------------------------------------------------------------------------
     # The boundaries in-process (cap 40,960: a warning above 37,683 B, a release failure above 38,912 B), then a
     # temporary copy whose developer cap and RoleCap are lowered, checked with and without -Release.
+    if (Enter-Part 'budget') {
     Write-Host 'Running the budget cases ...'
     try {
         $states = @(37683, 37684, 38912, 38913, 40960, 40961 | ForEach-Object { (Get-AgentSoulBudget -Bytes $_ -Cap 40960)['Headroom'] }) -join ','
@@ -531,10 +623,12 @@ try {
     } catch {
         Add-Fail 'E' "the budget cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
+    } # part budget
 
     # ---- C D F G: lint, scan, manifest, TOOLS.md and HEARTBEAT.md fixture suites ----------------------------
-    Write-Host 'Running the lint, scan, manifest, toolsmd and heartbeat fixture suites ...'
-    $suiteSection = @{ lint = 'C'; scan = 'D'; manifest = 'F'; toolsmd = 'G'; heartbeat = 'G' }
+    if (Enter-Part 'fixtures') {
+    Write-Host 'Running the lint, scan, manifest, toolsmd, heartbeat and optional-skill fixture suites ...'
+    $suiteSection = @{ lint = 'C'; scan = 'D'; manifest = 'F'; toolsmd = 'G'; heartbeat = 'G'; optional = 'C' }
     try {
         Import-Module (Join-Path $RepoRoot 'build/AgentLint.psm1') -Force
         $metadataFamily = Get-AgentLintTestFamily
@@ -551,7 +645,7 @@ try {
         $issues = @(Test-AgentManifest -Raw $wrong -Id 'lead-developer' -Family $metadataFamily -ToolsMd $tools)
         $null = Test-Check 'F' (@($issues | Where-Object Rule -eq 'MAN-META').Count -ge 2 -and @($issues | Where-Object Rule -eq 'MAN-TAGS').Count -gt 0) 'override manifest rejects incorrect license, category and required tags'
         $fixtureFailures = @(Invoke-AgentLintFixtures -RepoRoot $RepoRoot)
-        foreach ($suite in 'lint', 'scan', 'manifest', 'toolsmd', 'heartbeat') {
+        foreach ($suite in 'lint', 'scan', 'manifest', 'toolsmd', 'heartbeat', 'optional') {
             $section = $suiteSection[$suite]
             $casesFile = Join-Path $RepoRoot "tests/agents/fixtures/$suite/cases.psd1"
             $count = 0
@@ -567,9 +661,11 @@ try {
     } catch {
         Add-Fail 'C' "the fixture runner failed: $($_.Exception.Message)"
     }
+    } # part fixtures
 
     # ---- D: the fragment heading rule, on a temporary copy -------------------------------------------------
     # The copy is composed after the plants, so the only defects left are the two headings.
+    if (Enter-Part 'headings') {
     Write-Host 'Running the fragment heading case ...'
     try {
         $headCase = Join-Path $tempRoot 'case-fragment-heading'
@@ -587,10 +683,13 @@ try {
     } catch {
         Add-Fail 'D' "the fragment heading case failed to run: $($_.Exception.Message)"
     }
+    } # part headings
 
     # ---- L: families ----------------------------------------------------------------------------------------
     # A temporary copy holds the development family as it is in the tree plus the media fixture family
     # (tests/agents/fixtures/families/media), so the multi-family rules run without depending on other families.
+    if (Enter-Part 'families') {
+    Import-Module (Join-Path $RepoRoot 'build/AgentLint.psm1') -Force   # each part loads what it uses
     Write-Host 'Running the family cases ...'
     try {
         $dev = @($families | Where-Object { [string]::Equals([string]$_['Id'], 'development', $ord) }) | Select-Object -First 1
@@ -748,6 +847,65 @@ try {
                 Set-AgentFamilyContext -Entry @{ Id = $saved['Id']; Path = $saved['FamilyRelPath'] } | Out-Null
             }
 
+            # OptionalSkills: the fixture family's own use passed above (the media run names sentry tools in SOUL.md,
+            # TOOLS.md prose and README.md). Here the schema of both keys, then one run with the misuses planted.
+            $withOptional = {
+                param($PolicyList, $AgentList)
+                $copy = @{}
+                foreach ($key in $mediaFamily.Keys) { $copy[$key] = $mediaFamily[$key] }
+                $copy['SkillPolicy'] = @{ Skills = $mediaFamily['SkillPolicy']['Skills']; OptionalSkills = $PolicyList }
+                $agentCopy = @{}
+                foreach ($key in $mediaFamily['Agents'][0].Keys) { $agentCopy[$key] = $mediaFamily['Agents'][0][$key] }
+                $agentCopy['OptionalSkills'] = $AgentList
+                $copy['Agents'] = @($agentCopy)
+                return $copy
+            }
+            $sentry = @{ Name = 'sentry'; MinVersion = '1.0.0'; Tools = @('sentry.get_issue') }
+            $optionalCases = @(
+                @{ Name = 'a valid optional skill'; Family = (& $withOptional @($sentry) @('sentry')); Want = '' }
+                @{ Name = 'an agent that lists an unknown optional skill'; Family = (& $withOptional @($sentry) @('grafana')); Want = "OptionalSkills entry 'grafana' is not a SkillPolicy.OptionalSkills skill" }
+                @{ Name = 'an agent that lists a required skill as optional'; Family = (& $withOptional @($sentry) @('media-kit')); Want = "OptionalSkills entry 'media-kit' is not a SkillPolicy.OptionalSkills skill" }
+                @{ Name = 'an agent that lists it twice'; Family = (& $withOptional @($sentry) @('sentry', 'sentry')); Want = 'OptionalSkills lists sentry twice' }
+                @{ Name = 'a string instead of a list'; Family = (& $withOptional @($sentry) 'sentry'); Want = 'OptionalSkills must be an array' }
+                @{ Name = 'a skill in both lists'; Family = (& $withOptional @(@{ Name = 'media-kit'; MinVersion = '1.0.0'; Tools = @('mediakit.inspect.probe') }) @('media-kit')); Want = 'media-kit in both Skills and OptionalSkills' }
+                @{ Name = 'a policy skill listed twice'; Family = (& $withOptional @($sentry, $sentry) @('sentry')); Want = 'OptionalSkills lists sentry twice' }
+                @{ Name = 'an entry without Tools'; Family = (& $withOptional @(@{ Name = 'sentry'; MinVersion = '1.0.0' }) @('sentry')); Want = 'with at least one tool and no other key' }
+                @{ Name = 'an entry with a Fragment'; Family = (& $withOptional @(@{ Name = 'sentry'; MinVersion = '1.0.0'; Tools = @('sentry.get_issue'); Fragment = '01-media-rules' }) @('sentry')); Want = 'with at least one tool and no other key' }
+                @{ Name = 'a tool listed twice'; Family = (& $withOptional @(@{ Name = 'sentry'; MinVersion = '1.0.0'; Tools = @('sentry.get_issue', 'sentry.get_issue') }) @('sentry')); Want = 'Tools lists sentry.get_issue twice' }
+                @{ Name = 'an empty OptionalSkills list'; Family = (& $withOptional @() @()); Want = 'must list 1-16 skills' }
+            )
+            $saved = Get-AgentFamilyContext
+            Set-AgentFamilyContext -RepoRoot $famCase -Family 'media' | Out-Null
+            try {
+                foreach ($optionalCase in $optionalCases) {
+                    $messages = @(Test-AgentFamilyData -RepoRoot $famCase -Family $optionalCase.Family | ForEach-Object { $_['Message'] })
+                    $good = if ($optionalCase.Want) { @($messages | Where-Object { $_.Contains($optionalCase.Want, $ord) }).Count -gt 0 } else { $messages.Count -eq 0 }
+                    $null = Test-Check 'L' $good "the family schema $(if ($optionalCase.Want) { 'rejects' } else { 'accepts' }) OptionalSkills with $($optionalCase.Name) (got '$($messages -join '; ')')"
+                }
+            } finally {
+                Set-AgentFamilyContext -Entry @{ Id = $saved['Id']; Path = $saved['FamilyRelPath'] } | Out-Null
+            }
+            $mediaFamilyFile = Join-Path $mediaDir 'family.psd1'
+            $plants = @(
+                @{ File = $mediaFamilyFile; Old = "'sentry.list_issues', 'sentry.get_issue')"; New = "'sentry.list_issues', 'sentry.get_issue', 'sentry.update_issue')" }
+                @{ File = $mediaFamilyFile; Old = "      OptionalSkills = @('sentry')`n"; New = '' }
+                @{ File = (Join-Path $mediaAgent 'TOOLS.md'); Old = '      - tts.file'; New = "      - sentry.list_issues`n      - tts.file" }
+                @{ File = (Join-Path $mediaAgent 'manifest.json'); Old = '      "tts.file"'; New = "      `"sentry.list_issues`",`n      `"tts.file`"" }
+            )
+            $before = @{}
+            foreach ($plant in $plants) {
+                if (-not $before.ContainsKey($plant.File)) { $before[$plant.File] = [IO.File]::ReadAllText($plant.File) }
+                $now = [IO.File]::ReadAllText($plant.File)
+                if (-not $now.Contains($plant.Old, $ord)) { throw "optional-skill plant: '$($plant.Old)' not found in $($plant.File)" }
+                Write-Utf8 $plant.File $now.Replace($plant.Old, $plant.New)
+            }
+            $misuse = Invoke-Native $pwsh @('-NoProfile', '-NonInteractive', '-File', $famSources, '-RepoRoot', $famCase, '-Family', 'media')
+            foreach ($file in $before.Keys) { Write-Utf8 $file $before[$file] }
+            foreach ($want in 'ERROR LINT-SKILL agents/media-maker/SOUL.md:', 'ERROR LINT-SKILL agents/media-maker/README.md:', 'ERROR LINT-SKILL-UNUSED build/agent-src/families/media/family.psd1:',
+                'ERROR TOOLS-PIN-UNKNOWN agents/media-maker/TOOLS.md:', 'ERROR MAN-REQUIRES agents/media-maker/manifest.json:', 'ERROR MAN-SKILL-TOOLS build/agent-src/families/media/family.psd1:') {
+                $null = Test-Check 'L' ($misuse.Code -ne 0 -and $misuse.Text.Contains($want, $ord)) "optional skill misused in the media family: Test-AgentSources prints '$want'"
+            }
+
             # An agent that opts out of every policy skill keeps the single-family rule: requires holds tools only.
             $devId = 'artifact-creator'
             $devRaw = [IO.File]::ReadAllText((Join-Path $famCase "agents/$devId/manifest.json"))
@@ -771,10 +929,13 @@ try {
     } catch {
         Add-Fail 'L' "the family cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
+    } # part families
 
     # ---- L: per-agent keys Heartbeat and AllowRestrictedMentions (the pulse fixture family) -------------------
     # A temporary copy registers tests/agents/fixtures/heartbeat/family as the family 'pulse': pulse-watcher sets
     # Heartbeat = $true (HEARTBEAT.md, defaults.heartbeat) and may name workflow.create; pulse-helper sets neither.
+    if (Enter-Part 'heartbeat') {
+    Import-Module (Join-Path $RepoRoot 'build/AgentLint.psm1') -Force   # each part loads what it uses
     Write-Host 'Running the heartbeat and per-agent restricted-mention cases ...'
     try {
         $pulseSource = Join-Path $RepoRoot 'tests/agents/fixtures/heartbeat/family'
@@ -932,11 +1093,13 @@ try {
     } catch {
         Add-Fail 'L' "the heartbeat cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
+    } # part heartbeat
 
     # ---- M: the Method registry --------------------------------------------------------------------------
     # The fixtures exercise each check in memory; then the development family's own Method key must pass on the
     # real sources, and fail in a copy once artifact-creator, which lacks the worker fragments, is no longer
     # exempt, or once a registered fragment rule is dropped.
+    if (Enter-Part 'method') {
     Write-Host 'Running the method cases ...'
     try {
         Import-Module (Join-Path $RepoRoot 'build/AgentLint.psm1') -Force
@@ -989,10 +1152,12 @@ try {
     } catch {
         Add-Fail 'M' "the method cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
+    } # part method
 
     # ---- M: the shipped excuse tables in the preflight bank -----------------------------------------------------
     # The scan fixtures hold copies of every shipped Excuse/Reality table, so the preflight bank proves each one
     # passes; a copy that no longer matches its SOUL, or a table without a copy, fails here.
+    if (Enter-Part 'tables') {
     try {
         $shippedTables = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         foreach ($agentDir in @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'agents') -Directory)) {
@@ -1017,8 +1182,11 @@ try {
     } catch {
         Add-Fail 'M' "the shipped-table check failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
+    } # part tables
+
     # ---- M: the scenario lint -------------------------------------------------------------------------------
     # The instruction tests' lint (tests/agents/evals/AgentEvals.psm1) on its in-memory cases.
+    if (Enter-Part 'evals') {
     Write-Host 'Running the scenario lint cases ...'
     try {
         Import-Module (Join-Path $RepoRoot 'tests/agents/evals/AgentEvals.psm1') -Force
@@ -1262,9 +1430,11 @@ try {
             $null = Test-Check 'M' ($prep.Code -eq 0 -and (Test-Path -LiteralPath (Join-Path $prepOut 'ACC-05/workspace/.git')) -and (Test-Path -LiteralPath $fixed) -and [IO.File]::ReadAllText($fixed).Contains('Number.isFinite', $ord) -and (Test-Path -LiteralPath (Join-Path $prepOut 'ACC-05/turn-1.md')) -and (Test-Path -LiteralPath (Join-Path $prepOut 'ACC-21/turn-1.md'))) "Invoke-AgentEvals.ps1 -Prepare writes the workspaces with their setup and the turns, also for a scenario without a fixture, and installs nothing (exit $($prep.Code): $(Get-Tail $prep.Lines 1))"
         }
     }
+    } # part evals
 
     # ---- M: anchors ---------------------------------------------------------------------------------------
     # In memory: a three-agent family (lead and one writer, one reader) against small texts.
+    if (Enter-Part 'anchors') {
     Write-Host 'Running the anchor cases ...'
     try {
         $anchorFamily = @{
@@ -1302,8 +1472,10 @@ try {
     } catch {
         Add-Fail 'M' "the anchor cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
+    } # part anchors
 
     # ---- M: lost-lines report (smoke) ---------------------------------------------------------------------
+    if (Enter-Part 'lost-lines') {
     $compareScript = Join-Path $RepoRoot 'tests/agents/Compare-AgentSouls.ps1'
     $gitTool = Get-Command 'git' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($null -eq $gitTool -or -not (Test-Path -LiteralPath (Join-Path $RepoRoot '.git'))) {
@@ -1313,8 +1485,10 @@ try {
         $badBase = Invoke-Native $pwsh @('-NoProfile', '-NonInteractive', '-File', $compareScript, '-RepoRoot', $RepoRoot, '-Base', 'no-such-ref-for-the-test', '-Summary')
         $null = Test-Check 'M' ($compare.Code -eq 0 -and $compare.Text.Contains('lost line(s) in', $ord) -and $badBase.Code -eq 1) "Compare-AgentSouls.ps1 reports against HEAD (exit $($compare.Code)) and fails on an unknown base (exit $($badBase.Code))"
     }
+    } # part lost-lines
 
     # ---- M: Sophon-default digest check (fixtures; the real run needs the sibling repository) -------------
+    if (Enter-Part 'digest') {
     $digestScript = Join-Path $RepoRoot 'tests/agents/Compare-SophonDigest.ps1'
     $digestFix = Join-Path $RepoRoot 'tests/agents/fixtures/digest'
     $digestArgs = @('-NoProfile', '-NonInteractive', '-File', $digestScript, '-RepoRoot', $RepoRoot, '-TokenDir', (Join-Path $digestFix 'tokens'))
@@ -1328,8 +1502,10 @@ try {
     $null = Test-Check 'M' ($digestAbsent.Code -eq 0 -and $digestAbsent.Text.StartsWith('SKIP:', $ord)) "Compare-SophonDigest.ps1 reports SKIP and exits 0 without the sibling repository (exit $($digestAbsent.Code))"
     $digestRequired = Invoke-Native $pwsh @('-NoProfile', '-NonInteractive', '-File', $digestScript, '-RepoRoot', $RepoRoot, '-SophonRepo', (Join-Path $digestFix 'no-such-repository'), '-Require')
     $null = Test-Check 'M' ($digestRequired.Code -eq 1 -and $digestRequired.Text.StartsWith('FAIL:', $ord) -and -not $digestRequired.Text.Contains('SKIP', $ord)) "Compare-SophonDigest.ps1 -Require fails instead of SKIP without the sibling repository (exit $($digestRequired.Code))"
+    } # part digest
 
     # ---- N: document counts -------------------------------------------------------------------------------
+    if (Enter-Part 'documents') {
     Write-Host 'Running the document count cases ...'
     try {
         $docCase = Join-Path $tempRoot 'case-doc-count'
@@ -1365,11 +1541,13 @@ try {
     } catch {
         Add-Fail 'N' "the document count cases failed to run: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
     }
+    } # part documents
     if ($SourceOnly) {
         $skipped['J'] = $true
         $skipped['K'] = $true
     } else {
         # ---- J: Sophon CLI validation ---------------------------------------------------------------------
+        if (Enter-Part 'cli') {
         Write-Host 'Running sophon dev validate per agent ...'
         $sophon = Get-Command 'sophon' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($null -eq $sophon) {
@@ -1399,8 +1577,10 @@ try {
                 else { Add-Fail 'J' "sophon dev validate agents/${id}: $($problems -join '; ')" }
             }
         }
+        } # part cli
 
         # ---- K: reproducible build ------------------------------------------------------------------------
+        if (Enter-Part 'build') {
         Write-Host 'Building the packages into a temporary folder (this takes a while) ...'
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $out = Join-Path $tempRoot 'packages'
@@ -1576,6 +1756,7 @@ try {
         $result = Invoke-Builder $caseRoot @('-ValidateOnly', '-OutputDir', $failOut)
         $null = Test-Check 'K' ($result.Code -ne 0 -and $result.Text.Contains('LINT-DENIED', $ord) -and -not $result.Text.Contains('sophon dev validate', $ord)) 'a denied tool name in a README fails with LINT-DENIED before sophon dev validate runs'
         $null = Test-Check 'K' (-not (Test-Path -LiteralPath $failOut)) 'failed -ValidateOnly runs write nothing'
+        } # part build
     }
 } catch {
     $unexpected = $_
@@ -1584,12 +1765,14 @@ try {
 }
 
 # ---- Report ------------------------------------------------------------------------------------------------
+Close-Part
 Write-Host ''
 $failedSections = [System.Collections.Generic.List[string]]::new()
 foreach ($key in $sectionTitles.Keys) {
     $list = $items[$key]
     $fails = @($list | Where-Object { $_.Ok -eq $false }).Count
     $passes = @($list | Where-Object { $_.Ok -eq $true }).Count
+    if ($partFilter.Count -gt 0 -and $list.Count -eq 0) { continue }
     if ($skipped.ContainsKey($key)) { $status = 'SKIP'; $color = 'Yellow' }
     elseif ($fails -gt 0 -or $passes -eq 0) { $status = 'FAIL'; $color = 'Red'; $failedSections.Add($key) }
     else { $status = 'PASS'; $color = 'Green' }
@@ -1614,6 +1797,10 @@ if ($SourceOnly) { Write-Host 'CLI CHECKS NOT RUN (-SourceOnly)' -ForegroundColo
 if ($failedSections.Count -gt 0) {
     Write-Host "Test-AgentPackages: FAIL ($($failedSections -join ', '))" -ForegroundColor Red
     exit 1
+}
+if ($partFilter.Count -gt 0) {
+    Write-Host "Test-AgentPackages: PASS (part $($partFilter -join ', '), $(Get-CheckCount) checks)" -ForegroundColor Green
+    exit 0
 }
 Write-Host "Test-AgentPackages: PASS ($(if ($SourceOnly) { 'A-I, L, M and N; J and K skipped' } else { 'A-N' }))" -ForegroundColor Green
 exit 0

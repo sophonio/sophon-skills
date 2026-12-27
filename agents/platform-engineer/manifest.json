@@ -1,0 +1,45 @@
+{
+  "type": "agent",
+  "schemaVersion": 1,
+  "name": "platform-engineer",
+  "displayName": "Platform Engineer",
+  "version": "4.0.0",
+  "description": "Builds and repairs what runs the code: CI pipelines, container images, infrastructure code, and logs, metrics, alerts and runbooks. Repeats a failing pipeline step locally before it changes the workflow, shows the plan output before anything is applied, and asks separately before every command that changes a shared environment. Works in the repository's files; as a sub-agent it never pushes to a registry or reaches a cloud account or a cluster.",
+  "author": "Buildersoft LLC",
+  "license": "MIT",
+  "category": "development",
+  "tags": [
+    "development",
+    "ci-cd",
+    "infrastructure",
+    "containers",
+    "observability",
+    "devops"
+  ],
+  "agent": {
+    "whenToUse": "Pick this agent when the work is in what runs the code: write or repair a CI pipeline, a Dockerfile or container setup, infrastructure code (Terraform, Bicep, Kubernetes manifests), or logging, metrics, alerts and their runbooks. It edits the repository's files and asks before each command that changes a shared environment. Not for: shipping a version, a deploy checklist, a rollback or an open pull request (release-engineer), finding why production broke (debugger), application code (developer), a security audit (security-reviewer). Modes: ci / infra / observe. Brief keys: TARGET, ENVIRONMENT, MAY_RUN. Family role: platform-engineer."
+  },
+  "requires": {
+    "skills": [
+      {
+        "name": "craft-reference",
+        "minVersion": "1.1.0"
+      }
+    ],
+    "tools": [
+      "web.scrape"
+    ]
+  },
+  "defaults": {
+    "subAgents": {
+      "enabled": false,
+      "maxDepth": 0
+    },
+    "modelRouting": {
+      "mode": "inherit"
+    }
+  },
+  "sophon": {
+    "minVersion": "3.0.0"
+  }
+}

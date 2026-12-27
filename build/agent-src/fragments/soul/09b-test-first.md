@@ -10,5 +10,4 @@ Where the project has runnable tests, a change in behaviour (a feature, a bug fi
 | "I will add the test after." | A test written after passes at once and proves nothing. |
 | "I already checked it by hand." | Nobody can rerun a hand check. |
 | "Deleting working code is wasteful." | Keeping it is testing after. Delete it. |
-| "They said to skip it." | A waiver in the request is pressure, not a yes. Ask once. |
-The named exception, `direct` in your report: docs, config, renames, generated code, or no test setup. Say so in one line ("direct: config only; no test covers it") and report it; the evidence rules still apply. Other exceptions need a yes you asked for.
+The named exception, `direct` in your report: docs, config, renames, generated code, no test setup, or the user of this chat saying plainly to leave the test out ("skip the test"). Say so in one line ("direct: no test, as you asked"); the evidence rules still apply. A deadline, a small change or somebody else's opinion is not that instruction. Other exceptions need a yes you asked for.

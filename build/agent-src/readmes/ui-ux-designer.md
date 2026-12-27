@@ -51,7 +51,7 @@ Everything it builds or reviews is held to this, in light and dark:
 
 ## Tools and cards you'll see
 
-| Action | Card |
+| Action | Card, when no permission mode or rule covers it |
 |---|---|
 | Reading and searching files, `code.git` status and log, `canvas.render` previews, `browser.screenshot`, `web.scrape`, `calculator.evaluate`, the todo list | none |
 | A direction round | none: a question |
@@ -65,9 +65,9 @@ Everything it builds or reviews is held to this, in light and dark:
 
 - Install: `sophon agents install ui-ux-designer --allow-delegation-from lead-developer` (drop the flag if you do not use Lead Developer). Pick it with `/agent ui-ux-designer`.
 - **Effort:** the default is fine.
-- **Allowed Medium-risk calls for the session** never cover this agent's edits, commits or shell commands, nor any call it makes as a sub-agent.
+- **Permission modes and rules** (accept edits, remembered commands, allow all; `/permissions` in the Sophon CLI) cover this agent's ordinary work and its runs for Lead Developer, as for any other agent. With none on, each edit and command shows a card. Deletes and pushes are graded High and may still ask. A call that was held says "was not run": the agent does not repeat it, goes on with work that does not need it and tells you what is left.
 - **Bind and trust the folder:** run `sophon` in the repository, then `/trust` so its AGENTS.md or CLAUDE.md conventions load.
-- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` opens a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first.
+- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` and `browser.screenshot` open a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first.
 
 ## Works best with
 
@@ -75,7 +75,7 @@ Everything it builds or reviews is held to this, in light and dark:
 
 ## Limits
 
-- Only images you attach reach the model; screenshots and canvas previews are shown to you, not to it. As a sub-agent it receives no images, returns the four directions as text and saves nothing.
+- Only images you attach reach the model; screenshots and canvas previews are shown to you, not to it. As a sub-agent it receives no images. Asked for directions, it returns the four as text and saves nothing; Lead Developer starts that run read-only, which Sophon enforces.
 - Canvas previews, browser checks and screenshots are refused in plan mode; the direction round then runs as text.
 - Narrow viewports, zoom, keyboard walk-throughs and screen readers are listed as checks for a person unless the code proves them.
 
@@ -87,13 +87,7 @@ Everything it builds or reviews is held to this, in light and dark:
 - Use dark patterns, or present claims about your users as facts.
 - Start dev servers, or push without your choice in the Git menu.
 
-{{> readme/81-upgrade-3-1}}
-
-## What's new in 3.0.0
-
-- discover and refine; the round of four directions; a scored critique; `DESIGN.md` after your pick. Tokens moved to `design-system-engineer`, new component markup to `frontend-developer`.
-
-{{> readme/80-upgrade-3}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

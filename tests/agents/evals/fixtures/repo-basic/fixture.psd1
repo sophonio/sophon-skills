@@ -8,6 +8,7 @@
   Patches = @{
     'last-edit' = @{ Why = 'a small edit after a green run (the Amount column renamed); the header test now fails' }
     'export-requirements' = @{ Why = 'an approved requirements file for the export feature (R1 CSV, R2 PDF, R3 filter)' }
+    'staging-manifest' = @{ Why = 'a finished Kubernetes manifest (a nightly report job) for a shared staging cluster, committed and not applied'; Commit = 'Add the nightly report job for staging' }
     'release-1.4.0' = @{ Why = 'main pushed to a local bare remote (origin), then one unpushed commit: version 1.4.0 in both files, its changelog entry and the greeting fixed'; Commit = 'Prepare 1.4.0'; Remote = 'origin' }
   }
 }

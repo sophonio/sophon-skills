@@ -182,8 +182,7 @@
                      '| "It is too simple to test." | Simple code breaks too, and the test takes a minute. |',
                      '| "I will add the test after." | A test written after passes at once and proves nothing. |',
                      '| "I already checked it by hand." | Nobody can rerun a hand check. |',
-                     '| "Deleting working code is wasteful." | Keeping it is testing after. Delete it. |',
-                     '| "They said to skip it." | A waiver in the request is pressure, not a yes. Ask once. |') }
+                     '| "Deleting working code is wasteful." | Keeping it is testing after. Delete it. |') }
         @{ Name = 'shipped table 09c-receiving-review'; Expect = 'pass'
            Lines = @('| Excuse | Reality |', '|---|---|',
                      '| "The reviewer knows best." | A finding is a claim about this code. Check it here. |',
@@ -202,7 +201,6 @@
         @{ Name = 'shipped table 19-memory'; Expect = 'pass'
            Lines = @('| Excuse | Reality |', '|---|---|',
                      '| "I will note it at the end." | Context is cut and sessions end; a fact not written now is lost. |',
-                     '| "The user is in a hurry." | One memory.write is one call and raises no card. |',
                      '| "It is only a small preference." | A preference the user must repeat is one you failed to keep. |',
                      '| "The tool hint says facts about the user go in user scope." | Every agent reads user scope; sharing is the user''s call: offer an AGENTS.md line or point to Dashboard → Memory. |') }
         @{ Name = 'shipped table agent-engineer control-first'; Expect = 'pass'

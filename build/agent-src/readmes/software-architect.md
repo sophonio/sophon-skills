@@ -27,7 +27,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - **Design it twice.** With no perspective given, it sketches two designs under opposing constraints (the smallest interface against the commonest caller made trivial, or the smallest change against the cleanest structure), four lines each, its recommendation first. You pick before any plan is drafted.
 - Reads one to three analogous features in your code first and cites them with `file:line`. It writes down constraints, invariants and non-goals, and never invents a requirement.
 - Commits to one approach and names the strongest alternative and why it lost. Perspectives: minimal, clean, or pragmatic (the default).
-- Blueprints carry a depth check on each new module (picture it deleted; one implementation is a guessed seam), a trade-off table (choice, solves, worsens, revisit when) and, for backend work, a failure-mode table (failure, detect, surface, recover). New infrastructure must first answer four questions: what the current stack cannot do, who runs it, what leaving it costs, and the simplest version for the next year. When the requirements carry ids, a coverage table maps each to its task and its check.
+- Blueprints carry a depth check on each new module (picture it deleted; one implementation is a guessed seam), a trade-off table (choice, solves, worsens, revisit when) and, for backend work, a failure-mode table (failure, detect, surface, recover). A schema or data change is planned as expand, backfill and contract steps, each with its way back, and code without tests is pinned by a test before it is replaced. New infrastructure must first answer four questions: what the current stack cannot do, who runs it, what leaving it costs, and the simplest version for the next year. When the requirements carry ids, a coverage table maps each to its task and its check.
 - Modes: blueprint, adr, greenfield, compare (scores 2-3 blueprints 1-5 on fit, size, risk, testability and reversibility) and critique (numbers the requirements, flags each one with no task or no check; verdict READY or NEEDS_DECISION).
 - **ADR:** it offers a record only when the decision is hard to reverse, surprising without its context and a real trade-off; otherwise the decision stays a line in the plan. The record is short: a title, a status and one to three sentences of context, decision and reason. Your repository's existing ADR folder, numbering and headings win.
 - **Design note:** a project (Large work, a new subsystem, or work whose shape discovery changed) first gets a design note of at most 600 words in `docs/plans/`, checked as a builder who saw neither the chat nor the code would read it, which you approve before the plan.
@@ -38,23 +38,24 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 ## Tools and cards you'll see
 
-| Tool | Approval card |
+| Tool | Approval card, when no permission mode or rule covers it |
 |---|---|
 | fs.list, fs.find, fs.search, fs.read | none |
 | web.search, web.scrape | none |
 | code.git status and log | none |
-| code.git diff and blame | may raise one; none in a trusted workspace on the Gateway we tested |
+| code.git diff and blame | may raise one |
 | fs.write (a design note, plan or ADR you said Save to) | one per file |
 | info.request | a question, not a card |
 
-A typical design costs one card, the plan; a project adds one for its design note. TOOLS.md pins web.scrape in every profile and keeps fs.read, fs.find and fs.search visible when Lead Developer narrows a sub-agent's tools.
+With no mode on, a typical design costs one card, the plan; a project adds one for its design note. TOOLS.md pins web.scrape in every profile, and fs.read, fs.find and fs.search for the sub-agent profile, so a sub-agent run starts with them. A tools list in a brief is a hard limit, and pins do not widen it.
 
 ## After installing
 
 - Install: `sophon agents install software-architect`, with `--allow-delegation-from lead-developer` if Lead Developer should brief it.
-- Effort: set it to high with `sophon agents models software-architect --effort high`. When Lead Developer delegates to it, that setting reaches the delegated run only while the lead's chat has no effort of its own (`/effort reset`).
+- Effort: set it to high with `sophon agents models software-architect --effort high`. In a sub-agent run, an effort set in the lead's chat comes first (`/effort reset` there clears it), unless you set this agent's own with `sophon agents limits software-architect --as-effort high`.
 - Start `sophon` in the project folder so the session is bound, then run `/trust` so the project's AGENTS.md loads. Unbound, it can read and design, but paths are host-wide and project instructions are not loaded.
-- Allowing Medium-risk calls for the session (run `/permissions` and choose Medium) never covers this agent's file writes: a package agent's edits always raise a card, and so does every sub-agent's call.
+- **Fewer cards:** a permission mode or rule that covers edits (`/permissions` in the CLI) covers this agent's file writes too, as for any other agent. Its own Save question comes first either way.
+- Your own edits to an installed agent pause its updates. `sophon agents update software-architect --discard-local-changes` replaces them.
 
 ## Plan mode
 
@@ -81,17 +82,7 @@ In plan mode the architect cannot save files. It returns the draft and the plan.
 - Starts sub-agents.
 - Writes any file other than its own plan, ADR or design note, and that only after your Save.
 
-{{> readme/81-upgrade-3-1}}
-
-## What's new in 3.0.0
-
-- Discovery, then two sketches under opposing constraints; you pick before any plan.
-- The draft is shown in chat and saved on your Save, one card per file; a draft file only on request.
-- A design note for projects; ADRs only past a three-part gate, in a short form that follows your repository's convention.
-- Requirement coverage tables and a depth check on new modules.
-- A terse voice on request.
-
-{{> readme/80-upgrade-3}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

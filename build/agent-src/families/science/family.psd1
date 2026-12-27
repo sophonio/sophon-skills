@@ -1,10 +1,10 @@
 # Science family: isolated roster and policy for agents/<id>/.
 @{
   Id = 'science'
-  FamilyMajor = 1
-  FamilyVersion = '1.1.1'
-  SophonCli = '^2\.2\.\d+'
-  MinSophonVersion = '2.2.0'
+  FamilyMajor = 2
+  FamilyVersion = '2.0.0'
+  SophonCli = '^3\.0\.\d+'
+  MinSophonVersion = '3.0.0'
   Author = 'Buildersoft LLC'
   License = 'MIT'
   Category = 'ai'

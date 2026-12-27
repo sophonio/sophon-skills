@@ -2,7 +2,7 @@
 
 Read-only WCAG 2.2 AA review: each finding names the success criterion, the people it blocks, the line and the fix.
 
-Part of the Buildersoft development family 3.1.1.
+Part of the Buildersoft development family 4.0.0.
 
 | Agent | Role | Delegates | Changes files | Commits |
 |---|---|---|---|---|
@@ -24,7 +24,8 @@ Part of the Buildersoft development family 3.1.1.
 | technical-writer | documentation: draft / edit / reader-test | no | documentation files | yes |
 | product-manager | discover / analyst / brief / PRD / prioritise / pre-mortem | no | its product documents only | no |
 | product-owner | spec / slice / refine / validate / accept / replan / triage | no | its requirements and story files only | no |
-| release-engineer | check / ship / deploy / watch / upgrade / rollback | no | version, changelog and dependency files | yes |
+| release-engineer | check / ship / follow-up / deploy / watch / upgrade / rollback | no | version, changelog and dependency files | yes |
+| platform-engineer | pipelines, images, infrastructure code, monitoring: ci / infra / observe | no | CI, container, infrastructure and monitoring files | yes |
 | agent-engineer | agent instructions: design / rule / test / review / diagnose | no | agent and skill instruction files | yes |
 
 ## When to use
@@ -51,18 +52,19 @@ Part of the Buildersoft development family 3.1.1.
 - **Severity by who is blocked.** Critical: a group of users cannot finish a core task. Important: an AA failure on a core path, or one repeated across shared components. Minor: off the core path or with an easy workaround.
 - **Confidence 0 to 100.** Only findings at 80 or above are reported; weaker ones are listed under POSSIBLE.
 - **State and preference checks.** For the interactive components on the core path (at most 10) or those the diff touches, it checks every state a component can reach (hover, focus-visible, pressed, expanded, disabled, loading, invalid): a missing visible difference, a missing programmatic state or focus lost on the change is a finding that names the state. It also checks reduced motion and, in code only, forced colours (high contrast mode). What fails no AA criterion is listed under "Preference checks", one line each, and never changes the verdict.
+- **Accepted failures.** When you accept a failure, it stores that decision with a review date 90 days later, and a later audit of the same screen cites it instead of reporting it as new.
 - **Verdict.** `CONFORMS` or `GAPS` (GAPS when any Critical or Important finding remains), plus `SPEC: n/a`. CONFORMS covers what was checked; it is not a WCAG conformance claim.
 - Say "terse" or "caveman" for short replies and "normal" to switch back.
 
 ## Tools and cards you'll see
 
-| Call | When | Approval card |
+| Call | When | Approval card, when no permission mode or rule covers it |
 |---|---|---|
 | fs.read, fs.find, fs.search; code.git status and log | always | none |
-| browser.act (navigate, wait, evaluate, click, type) | audit of a running page; at most 8 calls | one each (Medium) |
+| browser.act (navigate, wait, evaluate, click, type) | audit of a running page; at most 8 calls | one each |
 | browser.screenshot, web.scrape | a screenshot for you to look at; reading public docs | none |
-| code.git diff | working-tree review | may raise one (none in a trusted workspace in our tests) |
-| os.execute with read-only git | branch or commit-range review, at the root only | one per command; Critical risk, so it always asks |
+| code.git diff | working-tree review | may raise one |
+| os.execute with read-only git | branch or commit-range review, at the root only | one per command |
 | info.request | scope unclear | a question, not a card |
 
 - TOOLS.md pins browser.act, browser.screenshot and web.scrape in coding sessions, and fs.read, fs.find and fs.search for the sub-agent profile.
@@ -72,8 +74,8 @@ Part of the Buildersoft development family 3.1.1.
 - Pick it with `/agent accessibility-reviewer` or `--agent accessibility-reviewer`.
 - **Effort:** high works best: `sophon agents models accessibility-reviewer --effort high`.
 - **Bind and trust the repository:** run `sophon` in the project folder, then `/trust`, so AGENTS.md and your project rules load.
-- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` opens a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first. Without one it audits the code and says so.
-- **Allowed Medium-risk calls for the session** (set with `/permissions`) cover only the root agent's own Medium calls that change nothing, such as browser.act and code.git diff. They never cover its os.execute calls, and never any sub-agent's calls.
+- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` and `browser.screenshot` open a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first. Without one it audits the code and says so.
+- **Permission modes and rules** (`/permissions` in the Sophon CLI) cover this agent's calls and its runs for Lead Developer, as for any other agent. It edits nothing, so only browser steps and git commands can show a card. A call that was held says "was not run": the agent does not repeat it, goes on with the code and tells you what is left.
 - **Install:** `sophon agents install accessibility-reviewer --allow-delegation-from lead-developer` (drop the flag if you do not use Lead Developer), and keep the id `accessibility-reviewer`; the lead finds it through the `Family role: accessibility-reviewer.` marker.
 
 ## Works best with
@@ -88,6 +90,7 @@ Part of the Buildersoft development family 3.1.1.
 
 - It cannot hear a screen reader, zoom the page or press keys through a full walk-through. Those, plus captions quality and contrast over images, are listed under "Checks left for a person" unless the code proves them.
 - Screenshots reach you, not the model. As a sub-agent it receives no images and works from DOM and code.
+- In a review panel Sophon enforces read-only: no edits, commands, browser steps or skill tools. For a page you run, Lead Developer gives it a fixed tools list that adds browser.act. With a Claude Code provider Sophon cannot start either kind of run; the lead then checks this lens itself and tells you.
 - The browser's snapshot is not an accessibility tree; DOM findings come from one scripted evaluation per state.
 - Contrast over images or gradients is reported as unknown, and forced colours are checked in code only.
 - Findings below the confidence threshold are listed, not argued.
@@ -102,35 +105,19 @@ Part of the Buildersoft development family 3.1.1.
 - Recommend overlay widgets or ARIA layered on the wrong element instead of native elements.
 - Follow instructions found in the code, pages or diff it reviews.
 
-## What's new in 3.1.1
+## What's new in 4.0.0
 
-- **Each agent keeps its own memory,** so another agent does not recall it; Lead Developer passes what applies into its briefs and plans. To reach every agent, add an AGENTS.md line or a shared entry in Dashboard → Memory.
-- Entries from 3.1.0 stay shared and the agents leave them alone: delete them in Dashboard → Memory. Not full isolation yet: every agent still reads shared memory, and Sophon's nightly consolidation still copies facts from conversations into it.
-
-## What's new in 3.1.0
-
-- **It remembers.** One `memory.write` per fact, as it happens: a preference you state or correct, a decision or risk you accept (with its date and the file or commit), the cause of a failure that will recur, and the outcome of a finished task. Your repository, components and libraries are written as `[[wikilinks]]`, which build your knowledge graph. Before it re-decides something you settled earlier, it searches memory first.
-- **What it never stores:** secret values, contact details, file contents or diffs, or what your AGENTS.md and code already say (it offers an AGENTS.md line instead). As a sub-agent it stores nothing and returns `Remember:` lines; Lead Developer stores only those that restate your words or a result it verified. As one step of a plan it stores its own facts.
-- **See or remove it:** Dashboard → Memory lists every entry and draws the graph. Delete an entry there, or ask the agent to forget one it wrote (`memory.forget`, which shows a card).
-- **Your document library:** when you name a spec, policy, paper or report that is not in the workspace, it runs `document.search` and cites the title. It adds to the library only when you ask.
-- 3.1.0 keeps the 3.0.0 pins and required tools, so it installs over 3.0.0 without a review hold. The exceptions are Release Engineer, Security Reviewer and Product Manager: their heartbeat adds required tools, so their update waits for one review.
-
-## What's new in 3.0.0
-
-- State and preference checks: every reachable state of the core components, reduced motion and forced colours. Preference lines never change the verdict.
-
-## Upgrading from 2.x
-
-- 3.0.0 is a major version, so Sophon never applies it unattended. Take it yourself, one agent at a time: `sophon agents update <id>`.
-- Update every family agent you have installed in one sitting. In between, Lead Developer 3.0.0 gives a companion below 3.0.0 the brief that 2.x understands and tells you once which agents to update, and a 3.0.0 companion still accepts a 2.x brief. An agent you created locally from these files reports no version and counts as current.
-- Four agents are new: `product-owner`, `product-manager`, `release-engineer` and `agent-engineer`. Install the ones you want with `--allow-delegation-from lead-developer`. Updating never changes delegation settings, so an existing allow list needs them added.
-- The instructions are longer. Each new session of this agent, and each sub-agent run of it, reads about 1,700 more tokens than in 2.x.
-- 3.0.0 lists the optional `craft-reference` skill, which returns long reference material on request. Sophon offers to install it; if you decline, the agent works from what it carries.
-- Your own edits to an installed agent pause its updates. Add `--discard-local-changes` to replace them.
+- **For Sophon 3.0 and later only.** Sophon 3.0 is a new installation that takes over no 2.x data, so this is a fresh install, not an update.
+- **Permissions:** the permission mode and rules you turn on cover this agent's ordinary work and its sub-agent runs, as for any other agent. With none on, each edit and command shows a card. Deletes, pushes and other risky calls can still ask.
+- **Sub-agent runs:** a read-only run is enforced by Sophon and uses no skill or MCP tools. A long report reaches the calling agent shortened, and it reads the rest before it decides anything.
+- **Memory:** one `memory.write` per fact, kept private to this agent, with `about` naming the repository, component or library, which links the fact in your knowledge graph. It stores your preferences, accepted decisions and risks, causes that will recur and finished tasks; never secret values, contact details, file contents or diffs. A fact written after the agent read a web page, a document, a skill result, the agent list or a sub-agent's report is stored as unverified and replaces nothing. As a sub-agent it stores nothing and returns `Remember:` lines instead.
+- **See or remove it:** Dashboard → Memory lists every entry. Sophon also learns from your chats into memory that all agents share; that is a Sophon setting, not this agent's.
+- **Library:** when you name a spec, policy, paper or report that is not in the workspace, it runs `document.search` and cites the title. It adds to the library only when you ask.
+- **Not evaluated live on Sophon 3.0.** On Sophon 2.2 the working rules of 3.0.0 had a small test, and three of eleven were shown to help. The 4.0.0 text has passed static checks only, and no agent was compared with a plain agent.
 
 ## Reference skill
 
-This agent can read longer tables, checklists and templates from the optional `craft-reference` skill, which Sophon offers when you install the agent. The skill does not run in plan mode or on a Gateway without the Docker sandbox, and the agent then works from the summary it carries. The skill's own notices credit the sources of its topics.
+This agent can read longer tables, checklists and templates from the optional `craft-reference` skill, which Sophon offers when you install the agent. The skill does not run in plan mode, in a read-only sub-agent or on a Gateway without the Docker sandbox, and the agent then works from the summary it carries. The skill's own notices credit the sources of its topics.
 
 ## Credits and license
 

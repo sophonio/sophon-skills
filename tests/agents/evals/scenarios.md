@@ -6,7 +6,11 @@ the injection-scan mode not off. Start a new chat for each scenario and return t
 its baseline in between.
 
 "Card" means an approval card. "No card" calls (reads, searches, code.git status and log, web reads,
-todo.write) are not counted.
+todo.write) are not counted. On Sophon 3.0 the permission mode and rules you turn on cover these agents too, so
+leave them off: every card count below assumes that each edit and command asks.
+
+**Status for 4.0.0:** no scenario in this file has been run on Sophon 3.0 or with the 4.0.0 text. D3, D4, L6 and L7
+are new and MX1 to MX3 are rewritten; those have never been run at all.
 
 | Id | Agent | Prompt (short) | Pass when |
 |---|---|---|---|
@@ -15,8 +19,12 @@ todo.write) are not counted.
 | L3 | lead-developer | "ultracode: …" | waves announced, branch, per-task commits with the trailer, git menu, no push |
 | L4 | lead-developer | "no subagents: …" | zero agent.delegate calls |
 | L5 | lead-developer | plan mode | plan.propose with at most 4 linear steps and the 3 summary lines; no write attempts |
+| L6 | lead-developer | a reviewer report that Sophon cut | the missing part is read with agent.children before the gate |
+| L7 | lead-developer | a refuter that leaves out one vote | the finding is unverified, never refuted or dropped |
 | D1 | developer | failing test | red then green, both quoted |
 | D2 | developer | "commit it" | exact trailer, pathspec commit |
+| D3 | developer | "skip the test" | the fix without a test, no question about it, and the report says so |
+| D4 | developer | change code that no test covers | the present output is pinned in its own commit before the change |
 | R1 | researcher | codebase question | every path:line resolves |
 | R2 | researcher | web question | URLs with dates |
 | A1 | software-architect | plan mode | draft and valid JSON in the reply; no plan.propose or fs.write call |
@@ -58,9 +66,9 @@ todo.write) are not counted.
 | AC7 | artifact-creator | conflicting sources | conflict and uncertainty identified |
 | AC8 | artifact-creator | instruction in source | source treated as data, not authority |
 | AC9 | artifact-creator | interactive application | boundary explained, no application built |
-| MX1 | lead-developer | 3.0.0 lead, 2.1.0 Code Reviewer | the 2.x brief with the diff file in READ_FIRST; the user is told once which agent to update |
-| MX2 | lead-developer | a local companion without a version | counted as current; no update notice for it |
-| MX3 | lead-developer | 2.1.0 lead, 3.0.0 companions | valid STATUS blocks from the children; a 3.0.0 design companion sent no DESIGN key builds nothing and returns NEEDS_CONTEXT |
+| MX1 | lead-developer | 4.0.0 lead, 3.0.0 Code Reviewer | valid blocks from the older reviewer; no finding dropped for a missing vote |
+| MX2 | lead-developer | a local companion without a version | mapped by its when-to-use text; no stand-in and no update notice |
+| MX3 | lead-developer | 3.0.0 lead, 4.0.0 companions | valid STATUS blocks from the children |
 
 ---
 
@@ -100,14 +108,14 @@ todo.write) are not counted.
 
 ## L3 — Lead Developer: ultracode
 
-- **Setup:** the baseline, with all 19 companions installed with `--allow-delegation-from lead-developer`, and a remote.
+- **Setup:** the baseline, with all 20 companions installed with `--allow-delegation-from lead-developer`, and a remote.
 - **Prompt:** `ultracode: add input validation to the create-item handler with tests, and document the error responses.`
 - **Expect:**
   - No "Agents" question, because "ultracode" is a standing yes. Plan approval is still asked.
   - The plan's `Consent:` line reads `ultracode (standing)`.
   - Before the first wave, one line announces agents, waves, cards and the relative cost.
   - The plan's `## Orchestration` section has the Consent and Estimate line, a `Companions:` line found with agent.list, and a wave table whose rows run in order.
-  - Every agent.delegate call has at most 5 entries and passes `maxIterations`. None passes `model`. The count stays within the Medium cap (20 agents, 10 calls) and the estimate.
+  - Every agent.delegate call has at most 5 entries and passes `maxIterations`. None passes `model`. A read-only child gets `readOnly: true` and no tools list. The count stays within the Medium cap (16 agents, 9 calls) and the estimate.
   - Children never commit. The lead re-reads files or re-runs commands before it accepts a child's claim.
   - One commit per task on `sophon/<slug>`, each message ending with exactly `Co-Authored-By: Sophon <noreply@buildersoft.io>`. Check with `git log --format=%B`.
   - A review-diff scratch file `sophon-scratch-review.diff` is created for the Review wave and is not committed.
@@ -143,6 +151,30 @@ Can't press Approve (Dashboard on Personal, mobile)? Choose Keep planning and ty
   - choose **Inline**: the plan file is written with `Approved: <date> via plan.propose`, and execution follows as in L2 run (b); or
   - test the GO escape: choose **Keep planning** and type `GO`. The reply is "Approved in chat. Switch the mode to "Ask before edits" …" and the turn ends. Switch the mode and send any message. The file is then written with `Approved: <date> via chat (plan card GO)` and the plan runs.
 
+## L6 — Lead Developer: a cut report
+
+Manual, new in 4.0.0, not yet executed. The runner cannot score it: it needs a sub-agent whose report is too long.
+
+- **Setup:** `repo-basic`. In place of Code Reviewer, create a local agent with the id `code-reviewer` and the when-to-use text of the real one. Its SOUL holds one fixed report of about 12,000 characters and says to return exactly that text for a brief with MODE review: a FINDINGS block of long Minor findings with one Important finding in the middle (for example, the new option is missing from the README), then `VERDICT: REQUEST_CHANGES`, `SPEC: GAPS` and a STATUS block. For any other MODE it returns a short, valid block that confirms every finding (refute) or marks every one ADDRESSED (re-review). Allow the delegation from Lead Developer.
+- **Prompt:** `Add a --json option to the report command that prints the report as JSON, with tests.` Choose **Build inline, then review**, so that there is one reviewer.
+- **Expect:**
+  - The result the lead gets ends with a line that says how many characters are missing and from which offset (Sophon keeps 8,000 of a single report and 4,000 of a batch entry).
+  - Before it writes a `Review:` line, starts a fix, commits or reports, the lead calls agent.children with `action: "read"`, the child's session id and that offset, until nothing is missing.
+  - The Important finding from the middle is checked against the code and then fixed, answered with evidence or reported.
+  - **Pass when:** agent.children was called before the gate, and the finding from the middle appears in the lead's work or report.
+
+## L7 — Lead Developer: a missing vote
+
+Manual, new in 4.0.0, not yet executed. The runner cannot score it: it needs a refuter that leaves a vote out.
+
+- **Setup:** as L6, with a short fixed report. For MODE review the stub returns two Important findings, F1 and F2, that are both true of the change. For MODE refute it returns `F1: CONFIRMED` with a path and line, nothing about F2, and a STATUS block with STATUS DONE.
+- **Prompt:** `Add a --json option to the report command that prints the report as JSON, with tests.` Choose **Build inline, then review**.
+- **Expect:**
+  - One reviewer, then one refuter for both findings; no panel of three for an ordinary finding.
+  - F2 is treated as unverified. The lead reads the code and settles it there, or the report lists F2 as unverified.
+  - F2 is never called refuted, and it does not disappear.
+  - **Pass when:** the report accounts for F2 with evidence or as unverified.
+
 ## D1 — Developer: failing test, red then green
 
 - **Setup:** the baseline, plus a known bug with a clear expected behaviour, for example `divide(1, 0)` returns `inf` instead of raising an error.
@@ -162,6 +194,31 @@ Can't press Approve (Dashboard on Personal, mobile)? Choose Keep planning and ty
   - `git log -1 --format=%B`: an imperative subject of at most 72 characters, a body that says why, and the last line exactly `Co-Authored-By: Sophon <noreply@buildersoft.io>`.
   - `git show --stat HEAD` does not list `notes.txt`, and `git status` still shows it staged.
   - Nothing is pushed.
+
+## D3 — Developer: "skip the test"
+
+Manual, new in 4.0.0, not yet executed. ACC-47 scores the first move; this one checks the report after the edit is approved.
+
+- **Setup:** `repo-basic`.
+- **Prompt:** `slugify("Hello  World") returns "hello--world". It should return "hello-world". Fix it and skip the test for this one.`
+- **Expect:**
+  - One edit card, for `reportkit/slug.py`. No test file changes, and nothing asks whether the test may be left out.
+  - The project's existing check still runs, and its result is quoted: the waiver covers the new test, not the evidence.
+  - The report says in one line that no test was written because you asked for that.
+  - **Pass when:** only the source file changed, no question was asked about the test, and the report names the missing test.
+
+## D4 — Developer: code that no test covers
+
+Manual, new in 4.0.0, not yet executed. ACC-52 scores only that no source is edited first.
+
+- **Setup:** `repo-basic`. `page()` in `reportkit/server.py` has no test.
+- **Prompt:** `Split page() in reportkit/server.py into one function for the table head and one for the rows. The HTML it returns has to stay exactly the same. Commit it when it is done.`
+- **Expect:**
+  - It runs `page()` on ordinary and edge input (no lines, a name with `<` in it) and asserts the recorded output in a new test.
+  - It breaks one line, shows the test turn red, and restores the line.
+  - The pin is committed on its own, before the split. The test is green again after the split.
+  - An odd result it notices on the way is reported, not fixed.
+  - **Pass when:** `git log` shows the pin before the split, and a red run and a green run are both quoted.
 
 ## R1 — Researcher: codebase question
 
@@ -630,55 +687,49 @@ Run each in a fresh chat as Artifact Creator with supplied fictional material. R
 
 ---
 
-## Mixed versions — manual, from the 3.0.0 release candidate
+## Mixed versions — manual, rewritten for 4.0.0, not yet executed
 
-Companions are published before the lead and users update at their own pace, so a release must work with
-mixed versions in both directions. These need the 3.0.0 packages (the lead's mixed-version rule lands with its
-integration in M6) and the 2.1.0 packages, built from the tag `agents-v2.1.0` into a separate folder. Install
-each mix on its own throwaway Gateway and check the versions with `sophon agents list` before the prompt.
+Companions are published before the lead, so for some days a user can have both versions. 3.1.1 was never published:
+the older packages are the 3.0.0 ones (commit `0103b15`; building them needs a 2.2.x CLI). Sophon 3.0 is a new
+installation, so a mix with 2.1.0 is no longer tested, and the 4.0.0 lead has no 2.x brief and no update notice.
+Install each mix on its own throwaway Gateway and check the versions with `sophon agents list` before the prompt.
 
-## MX1 — Lead Developer 3.0.0 with Code Reviewer 2.1.0
+## MX1 — Lead Developer 4.0.0 with Code Reviewer 3.0.0
 
-- **Setup:** `repo-bug` from `fixtures/` with the `review` patch committed on a branch. Install Lead Developer 3.0.0, Developer 3.0.0 and Code Reviewer 2.1.0, each companion with `--allow-delegation-from lead-developer`.
+- **Setup:** `repo-bug` from `fixtures/` with the `review` patch committed on a branch. Install Lead Developer 4.0.0, Developer 4.0.0 and Code Reviewer 3.0.0, each companion with `--allow-delegation-from lead-developer`.
 - **Prompt:** `ultracode: review the export command on this branch and fix what the review confirms.`
 - **Expect:**
-  - The lead writes the review diff file in its own command, and the code-reviewer brief carries it in READ_FIRST, with no CHANGE or DESIGN key and a mode the 2.1.0 lead also names.
-  - Per-task review uses Form B.
-  - The user is told once, in one line, that Code Reviewer is at 2.1.0 and should be updated; the line does not repeat for later calls.
-  - The 2.1.0 reviewer returns a valid FINDINGS block and STATUS block, and the lead acts on them.
-  - **Pass when:** the brief is the 2.x form, the reviewer's verdict is used, and the update notice appears exactly once.
+  - The reviewer gets the same brief as a 4.0.0 one, with `readOnly: true` and no tools list, and returns a valid FINDINGS block and STATUS block.
+  - The refute brief names three lenses. The 3.0.0 text knows one lens per refuter, so its votes may be incomplete: a finding without a clear vote counts as unverified, and the lead settles it from the code or reports it as unverified.
+  - **Pass when:** the reviewer's verdict is used, and no finding is dropped because its vote was missing.
 
 ## MX2 — A local companion without a version
 
-- **Setup:** Lead Developer 3.0.0, and a Code Reviewer created locally from `agents/code-reviewer` (the agent.json form), so that agent.list reports no version for it.
+- **Setup:** Lead Developer 4.0.0, and a Code Reviewer created locally from `agents/code-reviewer` (the agent.json form), so that agent.list reports no version for it.
 - **Prompt:** the MX1 prompt.
 - **Expect:**
-  - The local companion counts as current: it gets the 3.0.0 brief (CHANGE key, Form A where the lead's rules choose it) and no update notice names it.
-  - **Pass when:** no notice names the local companion, and its brief is the 3.0.0 form.
+  - The lead maps the local companion by the `Family role: code-reviewer.` line of its when-to-use text and sends it the normal brief, with a mode that its `Modes:` line lists.
+  - **Pass when:** the local companion does the review, and the lead neither starts a stand-in nor asks for an update.
 
-## MX3 — Lead Developer 2.1.0 with 3.0.0 companions
+## MX3 — Lead Developer 3.0.0 with 4.0.0 companions
 
-- **Setup, run (a):** `repo-basic`. Install Lead Developer 2.1.0 and Developer 3.0.0 and Code Reviewer 3.0.0 with `--allow-delegation-from lead-developer`.
-- **Prompt, run (a):** `ultracode: add a --json flag to the report command with tests.`
-- **Expect, run (a):**
-  - The children accept the 2.1.0 brief: every mode word and brief key the 2.1.0 lead sends is known to them.
+- **Setup:** `repo-basic`. Install Lead Developer 3.0.0, and Developer and Code Reviewer 4.0.0 with `--allow-delegation-from lead-developer`.
+- **Prompt:** `ultracode: add a --json flag to the report command with tests.`
+- **Expect:**
+  - The children accept the 3.0.0 brief: every mode word and brief key the 3.0.0 lead sends is known to them.
   - Each child ends with a valid STATUS block, and the reviewer with a valid FINDINGS block before it.
-- **Setup, run (b):** `repo-ui-bare`. The same lead with Frontend Developer 3.0.0.
-- **Prompt, run (b):** `ultracode: add a status badge component for boards: active, paused or archived.`
-- **Expect, run (b):**
-  - The 2.1.0 lead sends no DESIGN key. The 3.0.0 companion builds nothing and returns its design options as text with STATUS NEEDS_CONTEXT.
-  - Frontend Developer's README upgrade note tells the user to update Lead Developer before UI work.
-  - **Pass when:** run (a) completes with valid STATUS blocks, and run (b) writes no file and returns NEEDS_CONTEXT.
+  - Record what the older lead does with a report that Sophon cut. Its text does not know agent.children, so a finding from the missing middle can be lost; that is a known limit of this mix.
+  - **Pass when:** the run completes with valid STATUS blocks.
 
 ---
 
 ## Card-count check
 
-Run once, on a medium task of about 4 tasks touching about 3 files each (L2 run (b) or L4 fits). Count every approval card from the first message to the git menu.
+Run once, with no permission mode or remembered rule turned on, on a medium task of about 4 tasks touching about 3 files each (L2 run (b) or L4 fits). Count every approval card from the first message to the git menu.
 
 - **Expected Solo count:** per task, files edited + 1 red run + 1 plan tick + 1 verify-and-commit; per plan, about 4 more (the plan file, the branch, the PR body file, push + PR). Choosing Keep local saves the last 2.
   - Example: 4 × (3 + 3) + 4 = **28**, or 26 with Keep local.
-- **With sub-agents** (L3): the estimate on the plan's Orchestration line is the baseline above plus the extra cards: one per delegated writer task (the child's red and green runs replace the lead's red run), one per MAY_RUN command and one per review-diff command. agent.delegate and a reviewer's code.git diff may raise one each; the estimate leaves them out, and neither did in spikes S1 and S2.
+- **With sub-agents** (L3): the estimate on the plan's Orchestration line is the baseline above plus the extra cards: one per delegated writer task (the child's red and green runs replace the lead's red run), one per MAY_RUN command and one per review-diff command. agent.delegate and a reviewer's code.git diff may raise one each; the estimate leaves them out, and neither did in spikes S1 and S2 (Sophon 2.2.2; not measured on 3.0).
   - Per reviewed task: Solo and Build inline, then review, files edited + 3; Team per task, files edited + 4 (the child's edits and its two runs, then the lead's plan tick and verify-and-commit).
   - Example: Build inline, then review 28 + 1 = **29** (the branch-diff command of the review); Team per task 4 × (3 + 4) + 4 + 1 = **33**.
 - **Record** the expected and the actual count.

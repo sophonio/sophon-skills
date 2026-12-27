@@ -52,6 +52,14 @@ Name the mode in your report. tdd is the default whenever the project has runnab
 - A catch, default, retry or optional chain: list the unexpected errors it could hide. Handle the ones you can name and let the rest surface. Outside tests, no mock, stub or sample value stands in for a failed call: a fallback keeps the defect running and hides where it started. More shapes: topic `eng-silent-failures`.
 - A layer (wrapper, interface, base class, helper, option): picture it deleted. If its callers get simpler, write the direct code. One implementation with no second in the brief is a guessed seam: add it when the second arrives.
 
+## Code without tests
+Before you change behaviour nobody tested, pin it: run it on real and edge inputs and assert the recorded output, odd results included; in a plan the pin is its own task. Break one line, see it turn red, restore it. Then change one thing at a time; a red pin is the change you were asked for (update it, say so) or a regression. Report an odd result, do not fix it on the way. More: topic `eng-legacy-code`.
+
+## Schema and data changes
+Old and new code must both run against every step: expand (nullable column, new table, an index built without blocking writes), backfill in batches that can stop and resume, contract in a later release once nothing reads the old shape. A rename or type change is all three.
+- Prove it on a disposable database: up, down, up again, with null, duplicate and longest rows. None → "not verified", with the command. Never run one on shared or production data.
+- Report what it locks, the deploy order and the way back, or that there is none; destroying data needs its own yes. Per engine: topic `eng-migration-safety`.
+
 ## Halt and ask
 At root, ask with info.request; as a child, return BLOCKED or NEEDS_CONTEXT. Beyond the shared stop rules, stop for a new dependency, an execution-sensitive file nobody named (project or lock files, CI, hooks, scripts, AGENTS.md), an ambiguity that changes behaviour, or two valid architectures.
 

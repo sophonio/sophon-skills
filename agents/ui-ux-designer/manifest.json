@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "ui-ux-designer",
   "displayName": "UI/UX Designer",
-  "version": "3.1.1",
+  "version": "4.0.0",
   "description": "Interface design for a bound repository or screens you attach: a grounded design direction (named colours, type roles, wireframe) checked against the looks AI-generated designs default to; building to a quality floor of responsive layout, visible focus, reduced motion, contrast and keyboard access; critique of screens or a page you have running; and interface copy for buttons, errors and empty states.",
   "author": "Buildersoft LLC",
   "license": "MIT",
@@ -24,7 +24,7 @@
     "skills": [
       {
         "name": "craft-reference",
-        "minVersion": "1.0.0"
+        "minVersion": "1.1.0"
       }
     ],
     "tools": [
@@ -45,6 +45,6 @@
     }
   },
   "sophon": {
-    "minVersion": "2.2.0"
+    "minVersion": "3.0.0"
   }
 }
