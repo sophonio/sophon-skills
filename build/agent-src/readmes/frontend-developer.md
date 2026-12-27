@@ -30,6 +30,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - **First move:** it detects the stack (framework and version, router, styling, component library, tokens, test runner) and settles the look first. `DESIGN.md` binds it, mapped to the code tokens. With no design system at all, it asks once, header "Design": Sophon design default (Recommended), Plain standard, or a direction round with `ui-ux-designer`, and applies no look before you answer.
 - **Use what exists:** each part comes from the first that fits: your own component, a native element, a headless primitive you already install, then its own build with the whole contract (roles, names, keyboard, focus, every state). A missing token is a question for `design-system-engineer`, never a literal.
 - **Component** (the default): one failing test that drives the public UI, querying by role or label, run red first; then the minimal code to make it green. Each loading, empty, error and success state gets its own failing test the same way.
+- **Leaving the test out:** say it plainly ("skip the test") and it builds without one and notes that in its report. A deadline, a small change or somebody else's opinion does not count as that instruction.
 - **Direct:** wiring, config and styles no test can drive, proved by build, type check and lint runs.
 - **Variant:** 3 variants (5 at most), each on a named axis (layout, density, hierarchy or interaction model), behind one switcher. You choose; the variant file is then deleted and the choice built.
 - **Artifact:** one self-contained HTML prototype; a framework scaffold is asked first, because it installs packages. You see it as a canvas preview first.
@@ -50,7 +51,7 @@ The same floor as `ui-ux-designer`, in light and dark:
 
 ## Tools and cards you'll see
 
-| Action | Card |
+| Action | Card, when no permission mode or rule covers it |
 |---|---|
 | Reading and searching files, `code.git` status and log, `canvas.render` previews, `browser.screenshot`, `web.scrape`, the todo list | none |
 | Each file it creates or edits | one per file |
@@ -63,9 +64,9 @@ The same floor as `ui-ux-designer`, in light and dark:
 
 - Install: `sophon agents install frontend-developer --allow-delegation-from lead-developer` (drop the flag if you do not use Lead Developer). Pick it with `/agent frontend-developer`.
 - **Effort:** the default is fine.
-- **Allowed Medium-risk calls for the session** never cover this agent's edits, commits or shell commands, nor any call it makes as a sub-agent.
+- **Permission modes and rules** (accept edits, remembered commands, allow all; `/permissions` in the Sophon CLI) cover this agent's ordinary work and its runs for Lead Developer, as for any other agent. With none on, each edit and command shows a card. Deletes and pushes are graded High and may still ask. A call that was held says "was not run": the agent does not repeat it, goes on with work that does not need it and tells you what is left.
 - **Bind and trust the folder:** run `sophon` in the repository, then `/trust` so its AGENTS.md or CLAUDE.md conventions load.
-- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` opens a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first.
+- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` and `browser.screenshot` open a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first.
 
 ## Works best with
 
@@ -87,13 +88,7 @@ The same floor as `ui-ux-designer`, in light and dark:
 - Ship below the quality floor. If you ask it to, it states the cost and offers an alternative.
 - Claim to have seen a screenshot or preview, or push without your choice in the Git menu.
 
-{{> readme/81-upgrade-3-1}}
-
-## What's new in 3.0.0
-
-- variant mode, the use-what-exists order, states and breakage, the motion and interaction floor, `DESIGN.md`, and the "Design" question.
-
-{{> readme/80-upgrade-3}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

@@ -1,6 +1,6 @@
 {
   "name": "craft-reference",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reference library for the Buildersoft development agents: long tables, checklists and templates for interface design, product documents, engineering reviews, releases and agent instructions, returned one topic at a time as plain markdown. Read-only: no network, no credentials, no files. Optional by design: every agent that names a topic also works without this skill.",
   "author": "Buildersoft LLC",
   "license": "Apache-2.0",

@@ -35,18 +35,18 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 ## Tools and cards you'll see
 
-| Action | Card |
+| Action | Card, when no permission mode or rule covers it |
 |---|---|
 | Reading and searching files, `code.git` status and log, `web.scrape`, the todo list | none |
 | Each doc file it creates or edits | one per file |
 | Harmless command checks (`os.execute`), chained into one command where possible | one each |
-| `code.git` diff | may raise one; none in a trusted workspace on the Gateway we tested |
+| `code.git` diff | may raise one |
 | Approving an outline, a structural change or a plan | a question, or the plan card in plan mode |
 
 ## After installing
 
 - **Install:** `sophon agents install technical-writer`, with `--allow-delegation-from lead-developer` if Lead Developer should brief it. The default effort is fine.
-- **Allowed Medium-risk calls for the session** never cover this agent's edits, commits or shell commands, nor any call it makes as a sub-agent.
+- **Permission modes and rules** (accept edits, remembered commands, allow all; `/permissions` in the Sophon CLI) cover this agent's ordinary work and its runs for Lead Developer, as for any other agent. With none on, each edit and command shows a card. Deletes and pushes are graded High and may still ask. A call that was held says "was not run": the agent does not repeat it, goes on with work that does not need it and tells you what is left.
 - **Bind and trust the folder.** Run `sophon` in the repository so the session is bound, then `/trust` the folder so its AGENTS.md conventions load.
 
 ## Works best with
@@ -70,15 +70,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Edit source code, configuration (other than docs navigation), scripts or tests.
 - Push without your choice in the Git menu.
 
-{{> readme/81-upgrade-3-1}}
-
-## What's new in 3.0.0
-
-- A drift check of every backticked name against the code, glossary discipline and a prose scan before saving.
-- The finish menu adds Merge into `<base>` locally; Discard only on request.
-- A terse voice for replies on request.
-
-{{> readme/80-upgrade-3}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

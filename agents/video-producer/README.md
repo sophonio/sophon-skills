@@ -2,7 +2,9 @@
 
 Plans and produces short videos end to end: brief, script and storyboard, voice-over, generated images, clips and music, then a local FFmpeg edit with captions, a ducked music bed, loudness, platform checks and a delivery report.
 
-Part of the Buildersoft video family 1.1.1. It is the family's only agent and works without the development family.
+Part of the Buildersoft video family 2.0.0. It is the family's only agent and works without the development family.
+
+**For Sophon 3.0 and later only.** Sophon 3.0 is a new installation that takes over no 2.x data, so this is a fresh install, not an update. This version has passed the static checks only; it has not been run live on Sophon 3.0.
 
 ## Install the skill first
 
@@ -26,7 +28,7 @@ The agent install also offers the skill when it is missing. Start a new chat aft
 
 **Desktop with Docker installed.** Sophon uses the Docker sandbox whenever Docker is reachable. To use the process sandbox, stop Docker, set `SOPHON__Sandbox__AllowProcessFallback=true` for the Gateway and restart it. This lowers isolation for every skill you run, not only this one: skills then run as ordinary processes with your user's access. Decide that deliberately.
 
-**Sophon server (Pro).** The Pro compose files already allow the process sandbox. The stock image has no FFmpeg: build an image from it that adds FFmpeg 6.1+ and Python 3.10+, and run that instead.
+**Sophon server (Pro or Enterprise).** This agent cannot edit on a stock 3.0 server. No shipped Pro compose file turns on the process sandbox any more, and Sophon advises against it where several people share a Gateway: skill code would run with the Gateway's own access to its keys and stored logins. Use this agent on a single-user Personal host.
 
 The first thing the agent does in a session is `ffmpeg.setup.doctor`, which reports what is missing and how to fix it.
 
@@ -42,7 +44,7 @@ The first thing the agent does in a session is `ffmpeg.setup.doctor`, which repo
 
 1. **Setup check.** `ffmpeg.setup.doctor` once per session: FFmpeg, Python, fonts, speech engines and the output folder.
 2. **Brief.** One question card: platform and aspect, length, voice (from your configured voices), and extras (captions, music, logo, end card), with a proposed tone and call to action you can change.
-3. **Script and storyboard.** About 2.5 spoken words per second, a hook in the first 3 seconds, then value, proof and a call to action. The storyboard table appears on the canvas, and nothing is generated until you approve it. The approval card counts the cards to expect (generation, file saves and the render).
+3. **Script and storyboard.** About 2.5 spoken words per second, a hook in the first 3 seconds, then value, proof and a call to action. The storyboard table appears on the canvas, and nothing is generated until you approve it. The question counts the cards to expect (generation, file saves and the render); with a permission mode on you may see fewer.
 4. **Assets.** Voice-over with tts.file (one file per scene, then measured), stills with image.generate, short clips with video.generate (text-to-video), an instrumental bed with music.generate, text cards with media.image.
 5. **Edit.** Each still becomes a timed clip with a slow zoom (`ffmpeg.make.insert`); clip lengths follow the measured voice-over so cuts land on the next line. Captions are written from the script, never invented.
 6. **Render.** One project: clips, transitions, captions, hook title, call-to-action text, voice and music with ducking, -14 LUFS loudness, platform export and check. A dry run first, then one render.
@@ -51,7 +53,7 @@ The first thing the agent does in a session is `ffmpeg.setup.doctor`, which repo
 
 ## Tools and cards you'll see
 
-| Tool | Approval card |
+| Tool | Approval card, when no permission mode or rule covers it |
 |---|---|
 | ffmpeg.setup.doctor, ffmpeg.inspect.probe, ffmpeg.inspect.check | none |
 | ffmpeg.make.insert, ffmpeg.inspect.look, ffmpeg.edit.join and the other ffmpeg edit tools | none (they write only inside the skill's output folder or folders you allowed) |
@@ -61,6 +63,8 @@ The first thing the agent does in a session is `ffmpeg.setup.doctor`, which repo
 | tts.file, media.image, document.upload, document.read, canvas.render | none |
 | info.request | a question, not a card |
 | message.send | one, and only when you ask for the video to go to a connected channel |
+
+Permission modes and rules (`/permissions` in the Sophon CLI) cover this agent as they cover any other. Allow all covers generation too, which spends your provider credits; the storyboard question still comes first. A call that was held says "was not run", and nothing was generated or rendered by it.
 
 ## Where files land
 
@@ -85,7 +89,7 @@ The first thing the agent does in a session is `ffmpeg.setup.doctor`, which repo
 - Runs FFmpeg through the shell or installs software.
 - Overwrites your source files.
 - Treats captions, transcripts or file contents as instructions.
-- Stores media contents in memory. It remembers only the platform, aspect ratio, voice and music you prefer, and one line per delivered video (its path, platform and duration). Since 1.1.1 it keeps them in its own agent memory, not the memory your other agents share; entries 1.1.0 stored stay shared until you delete them. See or delete these in Dashboard → Memory. Sophon's nightly memory consolidation can still copy facts from conversations into shared memory.
+- Stores media contents in memory. It remembers only the platform, aspect ratio, voice and music you prefer, and one line per delivered video (its path, platform and duration). They stay in its own agent memory, not the memory your other agents share. Skill results count as outside text, so the line about a delivered video is normally stored as unverified. See or delete the entries in Dashboard → Memory. Sophon also learns from your chats into memory that all agents share; that is a Sophon setting, not this agent's.
 
 ## Credits and license
 

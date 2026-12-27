@@ -16,7 +16,11 @@
       C  tool-name lint          SOUL.md, TOOLS.md, HEARTBEAT.md, README.md, manifest displayName/description/whenToUse
                                  (restricted names: the family AllowRestrictedMentions merged with the agent's own);
                                  LINT-SKILL-FRAGMENT (an agent includes a skill's reference Fragment exactly when
-                                 it uses that skill) and LINT-SKILL-UNUSED (a SkillPolicy skill no agent uses)
+                                 it uses that skill) and LINT-SKILL-UNUSED (a SkillPolicy skill no agent uses,
+                                 an optional one no agent lists, or an agent that lists one but names none of
+                                 its Tools in SOUL.md). The Tools of an optional skill may be named only by an
+                                 agent that lists it (roster key OptionalSkills), in SOUL.md, TOOLS.md prose and
+                                 README.md; its other tools by nobody
       D  preflight               the same texts through the scanner replay; every fragment <= 4,096 B (or its
                                  FragmentCaps limit; BUDGET-FRAGMENT) and
                                  starts with its only "## " heading
@@ -29,7 +33,9 @@
                                  build/agent-src/catalog/soul-baseline.psd1
       F  manifest                the family contract (keys, lengths, marker, subAgents, requires, defaults.heartbeat
                                  only for a Heartbeat agent) and
-                                 MAN-SKILL-VERSION (every SkillPolicy skill exists at its MinVersion or later)
+                                 MAN-SKILL-VERSION (every SkillPolicy skill, required or optional, exists at its
+                                 MinVersion or later), MAN-SKILL-TOOLS (an optional skill's Tools are None or Low
+                                 risk tools of that skill)
                                  and prints each whenToUse length against the 950-character limit
       G  TOOLS.md                strict grammar, runtime-parser agreement, pin rules; HEARTBEAT.md of a Heartbeat
                                  agent (HB-FRONTMATTER, HB-TOOLS, HB-BODY; Test-HeartbeatMd)
@@ -475,7 +481,7 @@ $catalog = Get-AgentCatalog -RepoRoot $RepoRoot
 foreach ($warning in $catalog.Warnings) { Write-Host "note: $warning" }
 $rules = Get-ScanRules -RepoRoot $RepoRoot
 $allowedHosts = [string[]]@(Get-AgentField $fam 'AllowedHosts' @())
-# Skill tools are named and pinned only by an agent whose family SkillPolicy lists their skill and whose own Skills key (absent =
+# Skill tools are pinned, and outside OptionalSkills (Get-AgentSkillMentions) named, only by an agent whose family SkillPolicy lists their skill and whose own Skills key (absent =
 # every policy skill, @() = none) keeps it; restricted names in AllowRestrictedMentions may be named un-negated (never pinned):
 # the family list merged with the agent's own (exact names; build/AgentFamily.psm1 refuses wildcards there).
 $allowedSkillToolsById = @{}
@@ -489,7 +495,6 @@ foreach ($id in $selected) {
     }
     $allowRestrictedById[$id] = [string[]]$merged.ToArray()
 }
-$skillPolicy = Get-AgentSkillPolicy $fam
 # Skill use (Test-AgentSkillUse): LINT-SKILL-FRAGMENT and LINT-SKILL-UNUSED are reported in C, LINT-TOPIC in M. A
 # policy skill's TopicIndex (and the topics.lock.json beside it) is read once.
 $topicIndexes = @{}
@@ -532,16 +537,17 @@ Enter-Section 'C' 'Tool-name lint'
 # =============================================================================================================
 
 foreach ($id in $selected) {
-    $allowedSkillTools = $allowedSkillToolsById[$id]
     $agentRestricted = $allowRestrictedById[$id]
     foreach ($pair in @(@('SOUL.md', 'soul'), @('TOOLS.md', 'tools'), @('HEARTBEAT.md', 'heartbeat'), @('README.md', 'readme'))) {
         $text = $texts[$id][$pair[0]]
         if ($null -eq $text) { continue }
-        Add-Issues (Invoke-ToolNameLint -Text $text -Path "agents/$id/$($pair[0])" -Kind $pair[1] -Catalog $catalog -AllowedSkillTools $allowedSkillTools -AllowRestrictedMentions $agentRestricted)
+        $mentions = Get-AgentSkillMentions -Family $fam -Catalog $catalog -AgentId $id -Kind $pair[1]
+        Add-Issues (Invoke-ToolNameLint -Text $text -Path "agents/$id/$($pair[0])" -Kind $pair[1] -Catalog $catalog -AllowedSkillTools $mentions.Allowed -UnlistedSkillTools $mentions.Unlisted -AllowRestrictedMentions $agentRestricted)
     }
     if ($manifests.ContainsKey($id)) {
+        $mentions = Get-AgentSkillMentions -Family $fam -Catalog $catalog -AgentId $id -Kind 'manifest'
         foreach ($field in $manifests[$id].Fields) {
-            Add-Issues (Invoke-ToolNameLint -Text $field.Text -Path "agents/$id/manifest.json" -Kind 'manifest' -Catalog $catalog -AllowedSkillTools $allowedSkillTools -AllowRestrictedMentions $agentRestricted) @{ 1 = $field.Line }
+            Add-Issues (Invoke-ToolNameLint -Text $field.Text -Path "agents/$id/manifest.json" -Kind 'manifest' -Catalog $catalog -AllowedSkillTools $mentions.Allowed -UnlistedSkillTools $mentions.Unlisted -AllowRestrictedMentions $agentRestricted) @{ 1 = $field.Line }
         }
     }
 }
@@ -707,30 +713,9 @@ $whenLengths = @(foreach ($id in $selected) {
     })
 if ($whenLengths.Count -gt 0) { Write-Host "  whenToUse characters (at most 950): $($whenLengths -join ', ')" }
 
-# MAN-SKILL-VERSION: every SkillPolicy skill is in skills/ at its MinVersion or later.
-foreach ($skill in $skillPolicy.Skills) {
-    $skillRel = "skills/$($skill.Name)/manifest.json"
-    $skillPath = Join-Path $RepoRoot $skillRel
-    if (-not (Test-Path -LiteralPath $skillPath -PathType Leaf)) {
-        Add-SourceError 'MAN-SKILL-VERSION' $skillRel 0 "the family SkillPolicy requires skill '$($skill.Name)', which has no manifest in skills/"
-        continue
-    }
-    $skillVersion = $null
-    try { $skillVersion = Get-AgentField (Get-Content -LiteralPath $skillPath -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop) 'version' } catch { $skillVersion = $null }
-    $have = if ($skillVersion -is [string]) { [regex]::Match($skillVersion, '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$') } else { $null }
-    if ($null -eq $have -or -not $have.Success) {
-        Add-SourceError 'MAN-SKILL-VERSION' $skillRel 1 "version '$skillVersion' is not SemVer"
-        continue
-    }
-    if ($null -eq $skill.MinVersion) { continue }
-    $need = [regex]::Match($skill.MinVersion, '^(\d+)\.(\d+)\.(\d+)$')
-    $haveCore = [version]::new([int]$have.Groups[1].Value, [int]$have.Groups[2].Value, [int]$have.Groups[3].Value)
-    $needCore = [version]::new([int]$need.Groups[1].Value, [int]$need.Groups[2].Value, [int]$need.Groups[3].Value)
-    $preRelease = $skillVersion.Contains('-')
-    if ($haveCore -lt $needCore -or ($haveCore -eq $needCore -and $preRelease)) {
-        Add-SourceError 'MAN-SKILL-VERSION' $skillRel 1 "version $skillVersion is below the SkillPolicy MinVersion $($skill.MinVersion) ($familyRel)"
-    }
-}
+# MAN-SKILL-VERSION (every SkillPolicy skill, required or optional, is in skills/ at its MinVersion or later) and
+# MAN-SKILL-TOOLS (an optional skill's Tools are None or Low risk tools of that skill).
+Add-Issues (Test-AgentPolicySkills -RepoRoot $RepoRoot -Family $fam -Catalog $catalog -FamilyPath $familyRel -FamilyLine (Get-AgentFamilyLine -RepoRoot $RepoRoot -Key 'SkillPolicy'))
 
 # =============================================================================================================
 Enter-Section 'G' 'TOOLS.md and HEARTBEAT.md'

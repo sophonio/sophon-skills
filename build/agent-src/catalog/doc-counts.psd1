@@ -18,8 +18,8 @@
     'build/agent-src/readmes/*.md'
   )
   Allow = @(
-    @{ Value = 20; Why = 'the 3.0 lead cap at Medium (20 agents in 10 delegate calls), not a roster count' }
-    @{ Value = 44; Why = 'the 3.0 lead cap at Large (44 agents in 22 delegate calls), not a roster count' }
+    @{ Value = 16; Why = 'the 4.0 lead cap at Medium (16 agents in 9 delegate calls), not a roster count' }
+    @{ Value = 36; Why = 'the 4.0 lead cap at Large (36 agents in 18 delegate calls), not a roster count' }
   )
   History = @()
 }

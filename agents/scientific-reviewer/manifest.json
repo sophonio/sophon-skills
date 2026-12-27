@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "scientific-reviewer",
   "displayName": "Scientific Reviewer",
-  "version": "1.1.1",
+  "version": "2.0.0",
   "description": "Reviews scientific evidence bundles, checks quoted claims and replays recorded analyses.",
   "author": "Buildersoft LLC",
   "license": "MIT",
@@ -18,5 +18,5 @@
     ]
   },
   "defaults": { "subAgents": { "enabled": false, "maxDepth": 0 }, "modelRouting": { "mode": "inherit" } },
-  "sophon": { "minVersion": "2.2.0" }
+  "sophon": { "minVersion": "3.0.0" }
 }

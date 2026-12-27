@@ -37,7 +37,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 ## Tools and cards you'll see
 
-| Tool | Approval card |
+| Tool | Approval card, when no permission mode or rule covers it |
 |---|---|
 | fs.list, fs.find, fs.search, fs.read | none |
 | web.scrape | none |
@@ -46,13 +46,14 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 | os.execute (a story's Check, accept at root only) | one |
 | info.request | a question, not a card |
 
-One card per saved file; in accept at root, one per Check run and one per recorded verdict; none for validate.
+With no permission mode or rule on: one card per saved file; in accept at root, one per Check run and one per recorded verdict; none for validate. The "Spec", "Stories" and "Accept" questions come either way: a permission mode does not answer them.
 
 ## After installing
 
 - Install: `sophon agents install product-owner --allow-delegation-from lead-developer`. The flag lets Lead Developer brief its acceptance check at the end of a plan built from a story.
 - Effort: set it to high with `sophon agents models product-owner --effort high`.
 - Start `sophon` in the project folder so the session is bound, then run `/trust` so the project's instructions load.
+- Permission modes and rules (`/permissions` in the Sophon CLI) cover its saves and Check runs as for any other agent. A call that was held says "was not run": the agent does not repeat it, and a Check that did not run counts as not verified.
 - Pick it with `/agent product-owner`, or `--agent product-owner` on the command line.
 
 ## Plan mode
@@ -62,7 +63,7 @@ It drafts as usual but cannot save; the draft stays in the chat until you leave 
 ## Limits
 
 - An acceptance verdict needs a runnable Check.
-- As a sub-agent it runs nothing and writes nothing: it judges from the command evidence Lead Developer puts in the brief.
+- As a sub-agent it runs nothing and writes nothing: it judges from the command evidence Lead Developer puts in the brief. When the lead starts it read-only, Sophon enforces that.
 - The ticket tree is hand-kept markdown, with no tracker sync.
 
 ## What it never does
@@ -73,7 +74,7 @@ It drafts as usual but cannot save; the draft stays in the chat until you leave 
 - Runs anything except a story's Check at root.
 - Accepts from ticked boxes or reports.
 
-{{> readme/81-upgrade-3-1}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

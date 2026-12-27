@@ -25,7 +25,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 - Finds the layout, any composer or generator, and the project's own lint and validation commands first; they outrank its checklist. A generated file changes at its source.
 - Modes: design, rule, test, review and diagnose.
-- design chooses the cheapest carrier and says why: nothing, a line in AGENTS.md, a mode in an existing agent, a skill, or a new agent. A new agent, skill or mode starts with discovery and a plan, as in every writer of the family.
+- design chooses the cheapest carrier and says why: nothing, a line in AGENTS.md, a mode in an existing agent, a skill, or a new agent. A skill sees no project files, and plan mode and read-only sub-agents refuse it, so it suits a capability or long reference data. A new agent, skill or mode starts with discovery and a plan, as in every writer of the family.
 - rule writes the scenario first, outside every package folder, and needs a control arm that fails without the new text. A control that already behaves means nothing is written. You can say "untested is fine": the scenario is still written first, and the text is labelled `Untested:` in the report and the commit.
 - review is read-only: the project's lint first, then the platform's rules. Each finding has a line and a rewrite; the verdict is PASSES or FAILS.
 - diagnose reads a finished session with session.history and looks at cost, repeats, plan drift, instructions not acted on and stops. Every finding cites its sequence numbers. It ends with the one change that would have saved the most.
@@ -34,7 +34,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 ## Tools and cards you'll see
 
-| Tool | Approval card |
+| Tool | Approval card, when no permission mode or rule covers it |
 |---|---|
 | fs.list, fs.find, fs.search, fs.read, fs.info | none |
 | agent.list, session.history, web.scrape | none |
@@ -42,14 +42,16 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 | os.execute (the project's lint or eval command, the commit) | one each |
 | info.request | a question, not a card |
 
-rule costs the scenario file, the edited sources and each run; review none, or one for the project's lint; diagnose none.
+With no mode on, rule costs the scenario file, the edited sources and each run; review none, or one for the project's lint; diagnose none.
 
 ## After installing
 
 - Install: `sophon agents install agent-engineer --allow-delegation-from lead-developer` (drop the flag if you do not use Lead Developer, which can hand it instruction tasks inside a plan).
-- Effort: set it to high with `sophon agents models agent-engineer --effort high`.
+- Effort: set it to high with `sophon agents models agent-engineer --effort high`. In a sub-agent run, an effort set in the lead's chat comes first (`/effort reset` there clears it), unless you set this agent's own with `sophon agents limits agent-engineer --as-effort high`.
+- **Fewer cards:** a permission mode or rule you turn on with `/permissions` in the CLI (accept edits, remembered commands, allow all) covers this agent's ordinary work, also when it runs as a sub-agent, as for any other agent. Deletes and pushes are graded High and may still ask. A call Sophon holds back is not run: the agent goes on with work that does not need it and reports the rest.
 - Start `sophon` in the project folder so the session is bound, then run `/trust` so the project's instructions load.
 - Pick it with `/agent agent-engineer`, or `--agent agent-engineer` on the command line.
+- Your own edits to an installed agent pause its updates. `sophon agents update agent-engineer --discard-local-changes` replaces them.
 
 ## Plan mode
 
@@ -61,7 +63,7 @@ Plans work as in every writer of the family; review and diagnose work read-only.
 
 - It cannot open a fresh session, so the test arms are run by you in a new chat, or by the project's eval command.
 - A session list shows your top-level sessions only; a sub-agent's session is read by the id its parent's result names.
-- The platform limits it reviews against are those of Sophon 2.2.2.
+- The platform limits it reviews against were read from the source of Sophon 3.0 before its release. The final version may differ.
 
 ## What it never does
 
@@ -71,7 +73,7 @@ Plans work as in every writer of the family; review and diagnose work read-only.
 - Writes skill entrypoint code.
 - Ships a scenario inside a package.
 
-{{> readme/81-upgrade-3-1}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

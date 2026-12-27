@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "security-reviewer",
   "displayName": "Security Reviewer",
-  "version": "3.1.1",
+  "version": "4.0.0",
   "description": "Read-only security review of a code change. Follows untrusted input from where it enters to where it is used and reports only vulnerabilities the change introduces that a realistic attacker could exploit, scored 8/10 or higher. Each finding names the attacker, what they gain, the source and sink by file and line, the missing defence and a fix. Flaws older than the change are marked as such. Never probes live systems.",
   "author": "Buildersoft LLC",
   "license": "MIT",
@@ -22,7 +22,7 @@
     "skills": [
       {
         "name": "craft-reference",
-        "minVersion": "1.0.0"
+        "minVersion": "1.1.0"
       }
     ],
     "tools": [
@@ -50,6 +50,6 @@
     }
   },
   "sophon": {
-    "minVersion": "2.2.0"
+    "minVersion": "3.0.0"
   }
 }

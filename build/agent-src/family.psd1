@@ -30,10 +30,10 @@
 # (build/agent-src/families.psd1 lists every family; build/AgentFamily.psm1 documents the optional keys).
 @{
   Id = 'development'
-  FamilyMajor = 3
-  FamilyVersion = '3.1.1'
-  SophonCli = '^2\.2\.\d+'
-  MinSophonVersion = '2.2.0'
+  FamilyMajor = 4
+  FamilyVersion = '4.0.0'
+  SophonCli = '^3\.0\.\d+'
+  MinSophonVersion = '3.0.0'
   Author = 'Buildersoft LLC'
   License = 'MIT'
   Category = 'development'
@@ -61,6 +61,7 @@
     'product-manager',
     'product-owner',
     'release-engineer',
+    'platform-engineer',
     'agent-engineer'
   )
   CreditsSentence = 'Workflow patterns adapted, not copied, from obra/superpowers (MIT, © 2025 Jesse Vincent) and Anthropic''s Claude Code plugins (feature-dev, pr-review-toolkit, code-review, frontend-design; Apache-2.0).'
@@ -72,7 +73,12 @@
   # its topic ids are checked against TopicIndex (LINT-TOPIC).
   SkillPolicy = @{
     Skills = @(
-      @{ Name = 'craft-reference'; MinVersion = '1.0.0'; Fragment = '18-reference-topics'; TopicIndex = 'build/craft-reference/topics.index.json' }
+      @{ Name = 'craft-reference'; MinVersion = '1.1.0'; Fragment = '18-reference-topics'; TopicIndex = 'build/craft-reference/topics.index.json' }
+    )
+    # Named by the agents that list them, never required and never pinned: without the skill the agent says so and goes on.
+    OptionalSkills = @(
+      @{ Name = 'dependency-audit'; MinVersion = '1.0.0'; Tools = @('deps.query_package') }
+      @{ Name = 'sentry'; MinVersion = '1.0.1'; Tools = @('sentry.get_issue', 'sentry.list_events', 'sentry.list_issues') }
     )
   }
   FragmentCaps = @{ '18-reference-topics' = 450; '19-memory' = 2000; '19b-workflows' = 1050; '19c-heartbeat' = 750 }
@@ -188,7 +194,7 @@
       Changes = 'agent and skill instruction files'
       Commits = 'yes'
       SoulCap = 46080
-      RoleCap = 5500
+      RoleCap = 5600
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'
@@ -242,7 +248,7 @@
       Changes = 'no'
       Commits = 'no'
       SoulCap = 30720
-      RoleCap = 6500
+      RoleCap = 7600
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'
@@ -275,10 +281,11 @@
       Changes = 'fix + regression test, when asked'
       Commits = 'yes'
       SoulCap = 46080
-      RoleCap = 7100
+      RoleCap = 8100
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'
+      OptionalSkills = @('sentry')
       Fragments = @(
         '01-delegated-mode',
         '02-tools-workspace',
@@ -355,7 +362,7 @@
       Changes = 'yes'
       Commits = 'yes'
       SoulCap = 46080
-      RoleCap = 4250
+      RoleCap = 5300
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'default'
@@ -476,7 +483,7 @@
       Changes = 'yes'
       Commits = 'yes'
       SoulCap = 65536
-      RoleCap = 19600
+      RoleCap = 19500
       Writer = $true
       SubAgents = @{ enabled = $true; maxDepth = 1 }
       Effort = 'high'
@@ -552,6 +559,43 @@
       Credits = @('superpowers', 'anthropic', 'anthropicSkills', 'caveman', 'addyosmani', 'anthropicSecurityGuidance')
     }
     @{
+      Id = 'platform-engineer'
+      DisplayName = 'Platform Engineer'
+      Summary = 'pipelines, images, infrastructure code, monitoring: ci / infra / observe'
+      Changes = 'CI, container, infrastructure and monitoring files'
+      Commits = 'yes'
+      SoulCap = 46080
+      RoleCap = 5800
+      Writer = $true
+      SubAgents = @{ enabled = $false; maxDepth = 0 }
+      Effort = 'default'
+      Fragments = @(
+        '01-delegated-mode',
+        '02-tools-workspace',
+        '03a-care-writer',
+        '04-scope',
+        '05-asking',
+        '06-todo',
+        '07-sizing',
+        '08a-plan-format',
+        '08b-plan-run',
+        '08c-plan-card',
+        '09c-receiving-review',
+        '10a-run-evidence',
+        '10d-sources',
+        '11-git-read',
+        '12a-git-commit',
+        '12b-git-finish',
+        '13-data-hygiene',
+        '19-memory',
+        '18-reference-topics',
+        '14-no-delegation',
+        '15a-status-block',
+        '16-reporting'
+      )
+      Credits = @('superpowers', 'anthropic', 'caveman')
+    }
+    @{
       Id = 'product-manager'
       DisplayName = 'Product Manager'
       Summary = 'discover / analyst / brief / PRD / prioritise / pre-mortem'
@@ -621,7 +665,7 @@
       Changes = 'tests, when asked'
       Commits = 'yes'
       SoulCap = 46080
-      RoleCap = 7500
+      RoleCap = 8200
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'default'
@@ -654,11 +698,11 @@
     @{
       Id = 'release-engineer'
       DisplayName = 'Release Engineer'
-      Summary = 'check / ship / deploy / watch / upgrade / rollback'
+      Summary = 'check / ship / follow-up / deploy / watch / upgrade / rollback'
       Changes = 'version, changelog and dependency files'
       Commits = 'yes'
       SoulCap = 46080
-      RoleCap = 6850
+      RoleCap = 9000
       Writer = $true
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'default'
@@ -729,11 +773,12 @@
       Changes = 'no'
       Commits = 'no'
       SoulCap = 30720
-      RoleCap = 8150
+      RoleCap = 8500
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'
       Heartbeat = $true
+      OptionalSkills = @('dependency-audit')
       Fragments = @(
         '01-delegated-mode',
         '02-tools-workspace',
@@ -763,7 +808,7 @@
       Changes = 'its plan, ADR or design note only'
       Commits = 'no'
       SoulCap = 30720
-      RoleCap = 5500
+      RoleCap = 5600
       Writer = $false
       SubAgents = @{ enabled = $false; maxDepth = 0 }
       Effort = 'high'

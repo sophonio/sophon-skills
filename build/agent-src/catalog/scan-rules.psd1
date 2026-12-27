@@ -1,8 +1,11 @@
 # Preflight scan rules for agent packages (build/AgentLint.psm1, Invoke-AgentPreflight).
 #
 # Each block mirrors a scanner the package meets after it leaves this repo, so a package that passes here
-# passes those scanners cleanly. Sources are pinned to sophon a431e1a64 (v2.2.2) and the sophon-marketplace
+# passes those scanners cleanly. Sources are pinned to sophon de94cd19e (v3, see sophon-tools.psd1) and the sophon-marketplace
 # tree of the same date. Copy changes from the named source file; do not edit the literals by hand.
+# Re-diffed for 4.0 (2026-12-26), a431e1a64 to de94cd19e: SuspiciousPatterns.cs, AgentPackageScanner.cs,
+# AgentPackageValidator.cs and AgentPackageFormat.cs are byte-identical; ToolArgsRedactor.cs changed only in what it reports
+# (HidesMore, HidesTyped): its 16 patterns and IsSensitiveKey are the same, so no literal here changed.
 # Re-diffed at M9 (2026-11-25): the sophon source files are byte-identical at v3-main 38c3f7d, and
 # AgentPromptHeuristics.cs at sophon-marketplace 102cd75 (last changed 61cf910) matches P4 and P5. Its rune walk flags Cf above U+FFFF, so P3 gained 'format-astral'.
 #

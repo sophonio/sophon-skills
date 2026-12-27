@@ -8,10 +8,10 @@
 # but never pinned. Design: docs/plans/2026-11-15-ffmpeg-video-design.md (section 3.9 and 3.10).
 @{
   Id = 'video'
-  FamilyMajor = 1
-  FamilyVersion = '1.1.1'
-  SophonCli = '^2\.2\.\d+'
-  MinSophonVersion = '2.2.0'
+  FamilyMajor = 2
+  FamilyVersion = '2.0.0'
+  SophonCli = '^3\.0\.\d+'
+  MinSophonVersion = '3.0.0'
   Author = 'Buildersoft LLC'
   License = 'MIT'
   Category = 'ai'

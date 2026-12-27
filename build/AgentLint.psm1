@@ -13,15 +13,22 @@
       TOOLS-FRONTMATTER TOOLS-GRAMMAR TOOLS-DUP TOOLS-EMPTY TOOLS-BODY TOOLS-PARSE
       TOOLS-PIN-UNKNOWN TOOLS-PIN-DENIED TOOLS-PIN-RESTRICTED TOOLS-PIN-EDIT TOOLS-PIN-CORE TOOLS-PIN-COUNT
       MAN-JSON MAN-FORMAT MAN-KEYS MAN-ORDER MAN-TYPE MAN-NAME MAN-DISPLAY MAN-VERSION MAN-DESC MAN-META
-      MAN-TAGS MAN-AGENT MAN-REQUIRES MAN-DEFAULTS MAN-SOPHON
+      MAN-TAGS MAN-AGENT MAN-REQUIRES MAN-DEFAULTS MAN-SOPHON MAN-SKILL-VERSION MAN-SKILL-TOOLS
       HB-FRONTMATTER HB-TOOLS HB-BODY
 
     Family keys read here (build/AgentFamily.psm1 documents them): Category, RequiredTag, Lead, SkillPolicy, the agent
-    keys Skills and Heartbeat and, through the callers, AllowRestrictedMentions (family and agent). Skill rules are evaluated per agent: an agent's
+    keys Skills, OptionalSkills and Heartbeat and, through the callers, AllowRestrictedMentions (family and agent). Skill rules are evaluated per agent: an agent's
     Skills list (absent = every SkillPolicy skill, @() = none) decides which skill tools it may name and pin and what
     requires.skills holds. A family with a SkillPolicy may name and pin the tools of its
     skills (LINT-SKILL and TOOLS-PIN-UNKNOWN are waived for those tools only) and lists the skills in
     requires.skills; every other family keeps the single-family rules.
+    SkillPolicy.OptionalSkills (@{ Name; MinVersion; Tools }) are skills an agent can use when they are installed but
+    never requires. An agent lists them in its roster key OptionalSkills (absent = none). Exactly those agents may name
+    the skill's Tools, and only in SOUL.md, TOOLS.md prose and README.md (LINT-SKILL); no text names any other tool of
+    the skill, negated or not, and the wire form of a policy skill's tool fails LINT-WIRE. Nobody pins the Tools
+    (TOOLS-PIN-UNKNOWN), declares them in HEARTBEAT.md (HB-TOOLS) or requires them (MAN-REQUIRES). Every skill of both
+    lists is in skills/ at its MinVersion (MAN-SKILL-VERSION); every Tools entry is a tool of its skill with riskLevel
+    none or low (MAN-SKILL-TOOLS).
 
     Pure PowerShell 7, no Sophon CLI and no Windows-only APIs, so it runs in CI on Linux too.
 #>
@@ -378,8 +385,9 @@ function Get-AgentSkillRoster {
     .SYNOPSIS
         An agent's optional Skills key: @{ Has; Names }. Has is $false when the agent entry has no Skills key
         (the agent uses every SkillPolicy skill); Names is the listed skill names (empty for Skills = @()).
+        With -Key OptionalSkills the same for that key, where a missing key means none.
     #>
-    param($Family, [string]$AgentId)
+    param($Family, [string]$AgentId, [string]$Key = 'Skills')
     $entry = $null
     foreach ($agent in @(Get-AgentField $Family 'Agents' @())) {
         if ([string](Get-AgentField $agent 'Id') -ceq $AgentId) { $entry = $agent; break }
@@ -388,10 +396,10 @@ function Get-AgentSkillRoster {
     $has = $false
     $value = $null
     if ($entry -is [System.Collections.IDictionary]) {
-        if ($entry.Contains('Skills')) { $has = $true; $value = $entry['Skills'] }
-    } elseif ($null -ne $entry -and $null -ne $entry.PSObject.Properties['Skills']) {
+        if ($entry.Contains($Key)) { $has = $true; $value = $entry[$Key] }
+    } elseif ($null -ne $entry -and $null -ne $entry.PSObject.Properties[$Key]) {
         $has = $true
-        $value = $entry.PSObject.Properties['Skills'].Value
+        $value = $entry.PSObject.Properties[$Key].Value
     }
     $names = [string[]]@(foreach ($item in @($value)) { if ($item -is [string]) { $item } })
     [pscustomobject]@{ Has = $has; Names = $names }
@@ -401,11 +409,12 @@ function Get-AgentSkillPolicy {
     <#
     .SYNOPSIS
         A family's SkillPolicy, normalised: @{ Skills (ordinal by Name, each @{ Name; MinVersion }); Names;
-        ExtraRequiredTools; Any }. Empty lists when the family has no SkillPolicy.
+        ExtraRequiredTools; Any; OptionalSkills (ordinal by Name, each @{ Name; MinVersion; Tools }) }. Empty lists
+        when the family has no SkillPolicy. Any and Names speak for Skills and ExtraRequiredTools alone.
     .PARAMETER AgentId
         Evaluate the policy for one agent: when its entry has a Skills key, only those skills count (Skills = @()
         means none). Without the key, or without AgentId, every SkillPolicy skill counts. ExtraRequiredTools stay
-        family-wide.
+        family-wide. OptionalSkills holds the ones its entry lists (no key = none), or all without AgentId.
     #>
     param($Family, [string]$AgentId = '')
     $policy = Get-AgentField $Family 'SkillPolicy'
@@ -423,11 +432,21 @@ function Get-AgentSkillPolicy {
     $names = [string[]]@($ordered | ForEach-Object { $_.Name })
     if ($ordered.Length -gt 1) { [Array]::Sort($names, $ordered, [System.StringComparer]::Ordinal) }
     $extras = [string[]]@(@(Get-AgentField $policy 'ExtraRequiredTools' @()) | Where-Object { $_ -is [string] })
+    $listed = if ($AgentId) { (Get-AgentSkillRoster $Family $AgentId 'OptionalSkills').Names } else { $null }
+    $optional = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($skill in @(Get-AgentField $policy 'OptionalSkills' @())) {
+        $name = Get-AgentField $skill 'Name'
+        if ($name -isnot [string] -or ($AgentId -and $name -cnotin $listed)) { continue }
+        $min = Get-AgentField $skill 'MinVersion'
+        $tools = [string[]]@(@(Get-AgentField $skill 'Tools' @()) | Where-Object { $_ -is [string] })
+        $optional[$name] = [pscustomobject]@{ Name = $name; MinVersion = $(if ($min -is [string]) { $min } else { $null }); Tools = $tools }
+    }
     [pscustomobject]@{
         Skills             = $ordered
         Names              = $names
         ExtraRequiredTools = $extras
         Any                = ($names.Length -gt 0 -or $extras.Length -gt 0)
+        OptionalSkills     = [object[]]@($optional.Values)
     }
 }
 
@@ -444,7 +463,7 @@ function Get-AgentAllowedSkillTools {
     .SYNOPSIS
         The skill tools a family may name and pin: every tool (Catalog.SkillToolOwner) of a SkillPolicy skill,
         in ordinal order. Empty for a family without a SkillPolicy. With AgentId, only the skills that agent
-        uses (its Skills key; absent means all).
+        uses (its Skills key; absent means all). Never a tool of an OptionalSkills skill (Get-AgentSkillMentions).
     #>
     param([Parameter(Mandatory)]$Family, [Parameter(Mandatory)]$Catalog, [string]$AgentId = '')
     $names = New-StringSet (Get-AgentSkillPolicy $Family $AgentId).Names
@@ -456,6 +475,93 @@ function Get-AgentAllowedSkillTools {
     return , [string[]]$list.ToArray()
 }
 
+function Get-AgentSkillMentions {
+    <#
+    .SYNOPSIS
+        What Invoke-ToolNameLint needs to judge the skill tools in one text of one agent: @{ Allowed; Unlisted }.
+    .DESCRIPTION
+        Allowed   Get-AgentAllowedSkillTools and, for Kind soul, tools and readme, the Tools of the OptionalSkills this
+                  agent lists. HEARTBEAT.md and the manifest texts never name an optional tool.
+        Unlisted  every other tool of the family's OptionalSkills skills (Catalog.SkillToolOwner), in the entry's Tools
+                  or not: the ones Tools leaves out, those of a skill this agent does not list and, for Kind heartbeat
+                  and manifest, all of them. Not even a negated line may name one.
+    #>
+    param([Parameter(Mandatory)]$Family, [Parameter(Mandatory)]$Catalog, [Parameter(Mandatory)][string]$AgentId, [Parameter(Mandatory)][string]$Kind)
+    $mine = @((Get-AgentSkillPolicy $Family $AgentId).OptionalSkills | ForEach-Object { $_.Tools })
+    $optional = @((Get-AgentSkillPolicy $Family).OptionalSkills)
+    $owners = New-StringSet @($optional | ForEach-Object { $_.Name })
+    $every = New-StringSet @($optional | ForEach-Object { $_.Tools })
+    foreach ($pair in $Catalog.SkillToolOwner.GetEnumerator()) {
+        if ($owners.Contains($pair.Value)) { [void]$every.Add($pair.Key) }
+    }
+    $allowed = @(Get-AgentAllowedSkillTools $Family $Catalog $AgentId | ForEach-Object { $_ })
+    if ($Kind -cin 'soul', 'tools', 'readme') { $allowed += $mine }
+    [pscustomobject]@{
+        Allowed  = [string[]]$allowed
+        Unlisted = [string[]]@($every | Where-Object { $_ -cnotin $allowed })
+    }
+}
+
+function Test-AgentPolicySkills {
+    <#
+    .SYNOPSIS
+        MAN-SKILL-VERSION and MAN-SKILL-TOOLS: a family's SkillPolicy against skills/.
+    .DESCRIPTION
+        MAN-SKILL-VERSION  every skill of Skills and OptionalSkills is in skills/ at its MinVersion or later
+        MAN-SKILL-TOOLS    every Tools entry of an optional skill is a tool of that skill whose manifest riskLevel is
+                           none or low (Catalog.SkillToolOwner, SkillToolRisk); reported at FamilyPath:FamilyLine
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)]$Family,
+        [Parameter(Mandatory)]$Catalog,
+        [Parameter(Mandatory)][string]$FamilyPath,
+        [int]$FamilyLine = 0
+    )
+    $issues = [System.Collections.Generic.List[object]]::new()
+    $add = { param($rule, $path, $line, $message) $issues.Add((New-AgentIssue $rule $path $line $message)) }
+    $policy = Get-AgentSkillPolicy $Family
+    foreach ($skill in @($policy.Skills) + @($policy.OptionalSkills)) {
+        $isOptional = $null -ne $skill.PSObject.Properties['Tools']
+        $skillRel = "skills/$($skill.Name)/manifest.json"
+        $skillPath = Join-Path $RepoRoot $skillRel
+        if (-not (Test-Path -LiteralPath $skillPath -PathType Leaf)) {
+            $verb = if ($isOptional) { 'names the optional' } else { 'requires' }
+            & $add 'MAN-SKILL-VERSION' $skillRel 0 "the family SkillPolicy $verb skill '$($skill.Name)', which has no manifest in skills/"
+            continue
+        }
+        if ($isOptional) {
+            foreach ($tool in $skill.Tools) {
+                if (-not $Catalog.SkillToolOwner.ContainsKey($tool) -or $Catalog.SkillToolOwner[$tool] -cne $skill.Name) {
+                    & $add 'MAN-SKILL-TOOLS' $FamilyPath $FamilyLine "SkillPolicy.OptionalSkills '$($skill.Name)': $tool is not a tool of that skill ($skillRel)"
+                    continue
+                }
+                $risk = $Catalog.SkillToolRisk[$tool]
+                if ($risk -cnotin 'none', 'low') {
+                    & $add 'MAN-SKILL-TOOLS' $FamilyPath $FamilyLine "SkillPolicy.OptionalSkills '$($skill.Name)': $tool is $(if ($risk) { $risk } else { 'of unknown' }) risk; an optional skill offers only None or Low risk tools"
+                }
+            }
+        }
+        $skillVersion = $null
+        try { $skillVersion = Get-AgentField (Get-Content -LiteralPath $skillPath -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop) 'version' } catch { $skillVersion = $null }
+        $have = if ($skillVersion -is [string]) { [regex]::Match($skillVersion, '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$') } else { $null }
+        if ($null -eq $have -or -not $have.Success) {
+            & $add 'MAN-SKILL-VERSION' $skillRel 1 "version '$skillVersion' is not SemVer"
+            continue
+        }
+        if ($null -eq $skill.MinVersion) { continue }
+        $need = [regex]::Match($skill.MinVersion, '^(\d+)\.(\d+)\.(\d+)$')
+        $haveCore = [version]::new([int]$have.Groups[1].Value, [int]$have.Groups[2].Value, [int]$have.Groups[3].Value)
+        $needCore = [version]::new([int]$need.Groups[1].Value, [int]$need.Groups[2].Value, [int]$need.Groups[3].Value)
+        $preRelease = $skillVersion.Contains('-')
+        if ($haveCore -lt $needCore -or ($haveCore -eq $needCore -and $preRelease)) {
+            & $add 'MAN-SKILL-VERSION' $skillRel 1 "version $skillVersion is below the SkillPolicy MinVersion $($skill.MinVersion) ($FamilyPath)"
+        }
+    }
+    return $issues.ToArray()
+}
+
 function Invoke-ToolNameLint {
     <#
     .SYNOPSIS
@@ -464,7 +570,12 @@ function Invoke-ToolNameLint {
         soul | tools | heartbeat | readme | manifest. Claude Code names and the phrase are checked in soul, tools and
         heartbeat (the prompt files) only.
     .PARAMETER AllowedSkillTools
-        Skill tools this family may name (Get-AgentAllowedSkillTools); LINT-SKILL is waived for them only.
+        Skill tools this agent may name in this text (Get-AgentSkillMentions, or Get-AgentAllowedSkillTools for a
+        family without OptionalSkills); LINT-SKILL is waived for them only.
+    .PARAMETER UnlistedSkillTools
+        Tools of optional skills this text may not name (Get-AgentSkillMentions). LINT-SKILL also when negated: the
+        usual text about an optional tool is conditional ("if x.y is not available, ..."), which reads as a negation.
+        The wire forms (x_y) of these and of AllowedSkillTools fail LINT-WIRE, as those of the built-in tools do.
     .PARAMETER AllowRestrictedMentions
         Restricted tool names this agent may name un-negated (the family AllowRestrictedMentions merged with the
         agent's own); LINT-RESTRICTED is waived for these exact names only. Pinning them stays forbidden (Test-ToolsMdPins).
@@ -476,12 +587,18 @@ function Invoke-ToolNameLint {
         [Parameter(Mandatory)][ValidateSet('soul', 'tools', 'heartbeat', 'readme', 'manifest')][string]$Kind,
         [Parameter(Mandatory)]$Catalog,
         [AllowEmptyCollection()][string[]]$AllowedSkillTools = @(),
-        [AllowEmptyCollection()][string[]]$AllowRestrictedMentions = @()
+        [AllowEmptyCollection()][string[]]$AllowRestrictedMentions = @(),
+        [AllowEmptyCollection()][string[]]$UnlistedSkillTools = @()
     )
 
     $issues = [System.Collections.Generic.List[object]]::new()
     $seen = New-StringSet
     $skillOk = New-StringSet $AllowedSkillTools
+    $skillUnlisted = New-StringSet $UnlistedSkillTools
+    $skillWire = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    foreach ($name in @($AllowedSkillTools) + @($UnlistedSkillTools)) {
+        if ($name -and $name.Contains('.')) { $skillWire[$name.Replace('.', '_')] = $name }
+    }
     $restrictedOk = New-StringSet $AllowRestrictedMentions
     $add = {
         param($rule, $line, $key, $message)
@@ -540,12 +657,18 @@ function Invoke-ToolNameLint {
                     }
                 }
                 'skill' {
-                    if (-not $negated -and -not $skillOk.Contains($token)) {
-                        & $add 'LINT-SKILL' $n $token "$token is a marketplace skill tool, not a built-in; agents in this family do not use skill tools"
+                    if ($skillUnlisted.Contains($token)) {
+                        & $add 'LINT-SKILL' $n $token "$token is a tool of an optional skill; only an agent that lists the skill (roster key OptionalSkills) may name the tools in its SkillPolicy Tools, and only in SOUL.md, TOOLS.md prose and README.md, negated or not"
+                    }
+                    elseif (-not $negated -and -not $skillOk.Contains($token)) {
+                        & $add 'LINT-SKILL' $n $token "$token is a marketplace skill tool, not a built-in, and the family SkillPolicy does not let this text name it"
                     }
                 }
                 'unknown' {
-                    & $add 'LINT-UNKNOWN' $n $token "unknown tool reference $token (not in build/agent-src/catalog/sophon-tools.psd1)"
+                    # A tool v3 removed is not in the catalogue either; LINT-V3 above already says why.
+                    if (-not $Catalog.RemovedInV3.Contains($token)) {
+                        & $add 'LINT-UNKNOWN' $n $token "unknown tool reference $token (not in build/agent-src/catalog/sophon-tools.psd1)"
+                    }
                 }
             }
             if ($class -ne 'unknown') { $events.Add([pscustomobject]@{ Index = $m.Index; Kind = 'tool'; Value = $token }) }
@@ -556,6 +679,13 @@ function Invoke-ToolNameLint {
             if ($Catalog.Wire.ContainsKey($token)) {
                 $dotted = $Catalog.Wire[$token]
                 if (-not $line.Contains($dotted)) {
+                    & $add 'LINT-WIRE' $n $token "provider wire form $token; write the tool name $dotted"
+                }
+            } elseif ($skillWire.ContainsKey($token)) {
+                $dotted = $skillWire[$token]
+                if ($skillUnlisted.Contains($dotted)) {
+                    & $add 'LINT-WIRE' $n $token "provider wire form $token of $dotted, a tool of an optional skill that this text may not name"
+                } elseif (-not $line.Contains($dotted)) {
                     & $add 'LINT-WIRE' $n $token "provider wire form $token; write the tool name $dotted"
                 }
             } elseif ($Catalog.Denied.ContainsKey($token) -and -not $negated) {
@@ -1174,6 +1304,10 @@ function Test-ToolsMdPins {
             }
             if (-not $Catalog.Allowed.Contains($pin)) {
                 if ($skillOk.Contains($pin)) { continue }
+                if ($Catalog.SkillTools.Contains($pin)) {
+                    $issues.Add((New-AgentIssue 'TOOLS-PIN-UNKNOWN' $Path $line "$pin is a tool of a skill this agent does not require; only tools of its SkillPolicy Skills may be pinned, never an optional skill's"))
+                    continue
+                }
                 $issues.Add((New-AgentIssue 'TOOLS-PIN-UNKNOWN' $Path $line "$pin is not a Sophon tool (build/agent-src/catalog/sophon-tools.psd1)"))
                 continue
             }
@@ -1332,7 +1466,7 @@ function Test-HeartbeatMd {
             }
         }
         elseif (-not $Catalog.HeartbeatTools.Contains($tool) -or -not $Catalog.Allowed.Contains($tool)) {
-            $why = "is not a heartbeat tool (HeartbeatTools in build/agent-src/catalog/sophon-tools.psd1: $(@($Catalog.HeartbeatTools) -join ', '), or one of the agent's skill tools)"
+            $why = "is not a heartbeat tool (HeartbeatTools in build/agent-src/catalog/sophon-tools.psd1: $(@($Catalog.HeartbeatTools) -join ', '), or a tool of a skill the agent requires; never an optional skill's)"
         }
         if ($null -ne $why) { & $add 'HB-TOOLS' $n "$tool $why" }
     }
@@ -1480,7 +1614,8 @@ function Test-AgentManifest {
         requires: without a SkillPolicy it holds tools only, equal to the sorted union of the TOOLS.md pins, and
         is absent when there are no pins. With a SkillPolicy it holds skills (exactly SkillPolicy.Skills, sorted
         by name, as {"name", "minVersion"}) and then tools (the sorted union of the built-in pins,
-        ExtraRequiredTools and the HEARTBEAT.md declared tools; never a skill tool).
+        ExtraRequiredTools and the HEARTBEAT.md declared tools; never a skill tool). An optional skill
+        (SkillPolicy.OptionalSkills) and its tools are never in requires.
     #>
     [CmdletBinding()]
     param(
@@ -1533,10 +1668,12 @@ function Test-AgentManifest {
     $policy = Get-AgentSkillPolicy $Family $Id
     $policyTools = New-StringSet
     if ($null -ne $Catalog -and $policy.Any) { $policyTools = New-StringSet (Get-AgentAllowedSkillTools $Family $Catalog $Id) }
+    # A pinned optional-skill tool is a pin error (TOOLS-PIN-UNKNOWN); it never belongs in requires.tools either.
+    $optionalTools = New-StringSet @((Get-AgentSkillPolicy $Family).OptionalSkills | ForEach-Object { $_.Tools })
     # HEARTBEAT.md's declared tools count too: Sophon's exporter writes them into requires.tools
     # (AgentPackageExporter.RequiredTools, HeartbeatToolsetDeriver.DeclaredTools), so install review checks them.
     $heartbeatRequired = @($HeartbeatTools | Where-Object { -not $policyTools.Contains($_) -and -not ($null -ne $Catalog -and $Catalog.SkillTools.Contains($_)) })
-    $requiredSet = New-StringSet (@($pins | Where-Object { -not $policyTools.Contains($_) }) + @($policy.ExtraRequiredTools) + $heartbeatRequired)
+    $requiredSet = New-StringSet (@($pins | Where-Object { -not $policyTools.Contains($_) -and -not $optionalTools.Contains($_) }) + @($policy.ExtraRequiredTools) + $heartbeatRequired)
     $requiredList = [System.Collections.Generic.List[string]]::new($requiredSet)
     $requiredList.Sort([System.StringComparer]::Ordinal)
     $requiredTools = [string[]]$requiredList.ToArray()
@@ -1662,9 +1799,9 @@ function Test-AgentManifest {
             foreach ($tool in $Catalog.ProfileCore[$profile]) { [void]$rootCore.Add($tool) }
         }
         foreach ($extra in $policy.ExtraRequiredTools) {
-            if (-not $Catalog.Allowed.Contains($extra)) { & $add 'MAN-REQUIRES' 'requires' "SkillPolicy.ExtraRequiredTools entry $extra is not a built-in Sophon tool (build/agent-src/catalog/sophon-tools.psd1)" }
+            if ($Catalog.RemovedInV3.Contains($extra)) { & $add 'MAN-REQUIRES' 'requires' "SkillPolicy.ExtraRequiredTools entry $extra is removed in Sophon v3" }
+            elseif (-not $Catalog.Allowed.Contains($extra)) { & $add 'MAN-REQUIRES' 'requires' "SkillPolicy.ExtraRequiredTools entry $extra is not a built-in Sophon tool (build/agent-src/catalog/sophon-tools.psd1)" }
             elseif (Test-RestrictedToolName $extra $Catalog) { & $add 'MAN-REQUIRES' 'requires' "SkillPolicy.ExtraRequiredTools entry $extra is restricted" }
-            elseif ($Catalog.RemovedInV3.Contains($extra)) { & $add 'MAN-REQUIRES' 'requires' "SkillPolicy.ExtraRequiredTools entry $extra is removed in Sophon v3" }
             elseif ($rootCore.Contains($extra) -or $Catalog.MetaTools.Contains($extra)) { & $add 'MAN-REQUIRES' 'requires' "SkillPolicy.ExtraRequiredTools entry $extra is a core tool; core tools are always present" }
         }
     }
@@ -1735,7 +1872,7 @@ function Test-AgentManifest {
 
     # sophon.minVersion.
     $sophon = & $get $Manifest 'sophon'
-    $minVersion = [string](Get-AgentField $Family 'MinSophonVersion' '2.2.0')
+    $minVersion = [string](Get-AgentField $Family 'MinSophonVersion' '3.0.0')
     if ($null -ne $sophon) {
         foreach ($key in @(Get-FieldNames $sophon)) { if ($key -cne 'minVersion') { & $add 'MAN-SOPHON' $key "sophon.$key is not allowed" } }
         if (-not (Test-OrdinalEqual (& $get $sophon 'minVersion') $minVersion)) { & $add 'MAN-SOPHON' 'minVersion' "sophon.minVersion must be '$minVersion'" }
@@ -1788,10 +1925,41 @@ function Get-AgentLintTestFamily {
     }
 }
 
+function Get-AgentOptionalFixtureIssues {
+    # One case of tests/agents/fixtures/optional/cases.psd1 (its header lists the Check values): the issues found.
+    param($Data, $Case, $Catalog, [string]$RepoRoot)
+    $name = [string]$Case.Name
+    $id = [string](Get-AgentField $Case 'Agent' '')
+    $policy = @{}
+    foreach ($key in $Data.Family.SkillPolicy.Keys) { $policy[$key] = $Data.Family.SkillPolicy[$key] }
+    if ($Case.ContainsKey('OptionalSkills')) { $policy['OptionalSkills'] = $Case['OptionalSkills'] }
+    $family = @{ SkillPolicy = $policy; Agents = $Data.Family.Agents }
+    $text = Expand-AgentFixtureText $Case
+    switch ([string]$Case.Check) {
+        'mention' {
+            $kind = [string](Get-AgentField $Case 'Kind' 'soul')
+            $mentions = Get-AgentSkillMentions -Family $family -Catalog $Catalog -AgentId $id -Kind $kind
+            Invoke-ToolNameLint -Text $text -Path "fixture:$name" -Kind $kind -Catalog $Catalog -AllowedSkillTools $mentions.Allowed -UnlistedSkillTools $mentions.Unlisted
+        }
+        'pins' {
+            $parsed = Read-ToolsMd -Text $text -Path "fixture:$name"
+            @($parsed.Issues) + @(Test-ToolsMdPins -ToolsMd $parsed -Path "fixture:$name" -Catalog $Catalog -AllowedSkillTools (Get-AgentAllowedSkillTools $family $Catalog $id))
+        }
+        'heartbeat' { Test-HeartbeatMd -Text $text -Path "fixture:$name" -Catalog $Catalog -AllowedSkillTools (Get-AgentAllowedSkillTools $family $Catalog $id) }
+        'requires' {
+            $raw = '{"name":"' + $id + '","requires":' + $Case.Requires + '}'
+            $tools = Read-ToolsMd -Text (Expand-AgentFixtureText $Case 'ToolsText') -Path "fixture:$name/TOOLS.md"
+            Test-AgentManifest -Manifest ($raw | ConvertFrom-Json) -Raw $raw -Id $id -Family $family -ToolsMd $tools -Path "fixture:$name" -Catalog $Catalog | Where-Object Rule -CEQ 'MAN-REQUIRES'
+        }
+        'policy' { Test-AgentPolicySkills -RepoRoot $RepoRoot -Family $family -Catalog $Catalog -FamilyPath 'family' }
+        default { throw "unknown Check '$($Case.Check)'" }
+    }
+}
+
 function Invoke-AgentLintFixtures {
     <#
     .SYNOPSIS
-        Runs tests/agents/fixtures/{lint,scan,toolsmd,manifest,heartbeat}/cases.psd1 and returns every case that did not
+        Runs tests/agents/fixtures/{lint,scan,toolsmd,manifest,heartbeat,optional}/cases.psd1 and returns every case that did not
         behave as its Expect says (empty when all pass). A 'fail' case passes when at least one issue carries
         its Rule (or any issue when Rule is empty) and, when the case sets Match, that issue's Message contains
         Match (ordinal substring); a 'pass' case passes when there are no issues.
@@ -1807,7 +1975,7 @@ function Invoke-AgentLintFixtures {
     $failures = [System.Collections.Generic.List[object]]::new()
     $total = 0
 
-    foreach ($suite in 'lint', 'scan', 'toolsmd', 'manifest', 'heartbeat') {
+    foreach ($suite in 'lint', 'scan', 'toolsmd', 'manifest', 'heartbeat', 'optional') {
         $file = Join-Path $root "tests/agents/fixtures/$suite/cases.psd1"
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
             $failures.Add([pscustomobject]@{ Suite = $suite; Name = '(file)'; Expect = 'present'; Rule = ''; Got = 'missing'; Detail = $file })
@@ -1838,6 +2006,7 @@ function Invoke-AgentLintFixtures {
                         $text = Expand-AgentFixtureText $case
                         $issues = @(Test-HeartbeatMd -Text $text -Path "fixture:$name" -Catalog $catalog -AllowedSkillTools ([string[]]@(Get-AgentField $case 'SkillTools' @())))
                     }
+                    'optional' { $issues = @(Get-AgentOptionalFixtureIssues -Data $data -Case $case -Catalog $catalog -RepoRoot $root) }
                     'manifest' {
                         $raw = Expand-AgentFixtureText $case 'Json'
                         if ($null -eq $raw) {
@@ -1858,7 +2027,7 @@ function Invoke-AgentLintFixtures {
                     }
                 }
             } catch {
-                $failures.Add([pscustomobject]@{ Suite = $suite; Name = $name; Expect = $case.Expect; Rule = $case.Rule; Got = 'exception'; Detail = $_.Exception.Message })
+                $failures.Add([pscustomobject]@{ Suite = $suite; Name = $name; Expect = $case.Expect; Rule = [string](Get-AgentField $case 'Rule' ''); Got = 'exception'; Detail = $_.Exception.Message })
                 continue
             }
 
@@ -1885,6 +2054,7 @@ Export-ModuleMember -Function @(
     'Read-ToolsMd', 'Invoke-AgentToolPinsParse', 'Test-ToolsMdPins', 'Get-ToolsMdPinUnion', 'Test-AgentManifest',
     'Test-HeartbeatMd', 'Get-HeartbeatDeclaredTools',
     'Get-AgentSkillPolicy', 'Get-AgentSkillRoster', 'Get-AgentAllowedSkillTools', 'Get-AgentNegationRegex',
+    'Get-AgentSkillMentions', 'Test-AgentPolicySkills',
     'Test-SensitiveKeyName', 'Get-AgentField', 'Get-AgentLintTestFamily', 'Expand-AgentFixtureText',
     'Invoke-AgentLintFixtures'
 )

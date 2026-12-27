@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "name": "scientific-analyst",
   "displayName": "Scientific Analyst",
-  "version": "1.1.1",
+  "version": "2.0.0",
   "description": "Runs bounded descriptive statistics on scientific tables and returns replayable analysis records.",
   "author": "Buildersoft LLC",
   "license": "MIT",
@@ -17,5 +17,5 @@
     ]
   },
   "defaults": { "subAgents": { "enabled": false, "maxDepth": 0 }, "modelRouting": { "mode": "inherit" } },
-  "sophon": { "minVersion": "2.2.0" }
+  "sophon": { "minVersion": "3.0.0" }
 }

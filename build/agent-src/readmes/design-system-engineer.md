@@ -41,7 +41,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 ## Tools and cards you'll see
 
-| Action | Card |
+| Action | Card, when no permission mode or rule covers it |
 |---|---|
 | Reading and searching files, `code.git` status and log, `canvas.render` previews, `browser.screenshot`, `web.scrape`, `calculator.evaluate`, the todo list | none |
 | Each file it creates, edits or renames (`fs.move`), `DESIGN.md` included | one per file |
@@ -53,9 +53,9 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 - Install: `sophon agents install design-system-engineer --allow-delegation-from lead-developer` (drop the flag if you do not use Lead Developer). Pick it with `/agent design-system-engineer`.
 - **Effort:** the default is fine.
-- **Allowed Medium-risk calls for the session** never cover this agent's edits, commits or shell commands, nor any call it makes as a sub-agent.
+- **Permission modes and rules** (accept edits, remembered commands, allow all; `/permissions` in the Sophon CLI) cover this agent's ordinary work and its runs for Lead Developer, as for any other agent. With none on, each edit and command shows a card. Deletes and pushes are graded High and may still ask. A call that was held says "was not run": the agent does not repeat it, goes on with work that does not need it and tells you what is left.
 - **Bind and trust the folder:** run `sophon` in the repository, then `/trust` so its AGENTS.md or CLAUDE.md conventions load.
-- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` opens a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first.
+- **Browser checks** need Playwright Chromium on the Gateway host, and `browser.act` and `browser.screenshot` open a localhost page only when `Sophon:Browser:AllowPrivateNetwork` is on. It never starts a dev server: start yours first.
 
 ## Works best with
 
@@ -79,13 +79,7 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Round a value to a nearby token without asking.
 - Start dev servers, or push without your choice in the Git menu.
 
-{{> readme/81-upgrade-3-1}}
-
-## What's new in 3.0.0
-
-- guards mode and the token block of `DESIGN.md`; with no system, the Sophon design default is offered first and marked Recommended, and [Show 3 others] became [Show 2 others].
-
-{{> readme/80-upgrade-3}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

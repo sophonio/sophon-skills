@@ -14,8 +14,9 @@
                    for each pressure scenario, the control SOUL composed with -Omit <rule> and its package built
                    with 'sophon dev build'. Prints the install lines and the exact turns to paste. Installs
                    nothing and calls no Gateway.
-    -Run           The headless runner, against the stream-json contract of Sophon CLI 2.2.2 as spike 5 found it
-                   (docs/plans/2026-11-24-agents-v3-spike-results.md, S5 and "Runner defects"). It installs both
+    -Run           The headless runner, against the stream-json contract that spike 5 found on Sophon CLI 2.2.2
+                   (docs/plans/2026-11-24-agents-v3-spike-results.md, S5 and "Runner defects"). It has not been run
+                   against Sophon CLI 3.0, which the 4.0.0 and 2.0.0 packages need. It installs both
                    arms with --yes --id on the throwaway Gateway at -GatewayUrl (or SOPHON_GATEWAY_URL), which
                    must have been started with SOPHON_DATA_DIR set to -DataDir, pipes each turn to 'sophon exec
                    ... --include-agents --output-format stream-json -' from inside the workspace copy (the CLI

@@ -35,7 +35,14 @@
                                agent includes exactly when it uses the skill (LINT-SKILL-FRAGMENT); and TopicIndex =
                                '<repo path>', the JSON id list its topic pointers are checked against (LINT-TOPIC,
                                with the topics.lock.json beside it for section ids). A policy skill no agent uses
-                               fails LINT-SKILL-UNUSED (Test-AgentSkillUse)
+                               fails LINT-SKILL-UNUSED (Test-AgentSkillUse).
+                               OptionalSkills = @(@{ Name; MinVersion; Tools = @('<tool>') }) (all three keys required)
+                               names skills an agent uses when they are installed and never requires. Exactly the agents
+                               whose roster entry lists the skill may name its Tools, in SOUL.md, TOOLS.md prose and
+                               README.md (LINT-SKILL); they are never pinned, declared in HEARTBEAT.md or in requires.
+                               Tools are None or Low risk tools of that skill (MAN-SKILL-TOOLS); a name is in Skills or
+                               OptionalSkills, not both; one no agent lists fails LINT-SKILL-UNUSED, and so does an
+                               agent that lists one but names none of its Tools in its SOUL
       RosterOrder              the agent ids of the README roster table, in table order (DOC-COUNT derives the
                                table and companion counts from it)
       Method                   the registry of tested rules: @{ Controller = @{ Fragments; Terms; Allow };
@@ -48,6 +55,7 @@
       License, Category, RequiredTags   per-agent overrides of the family values
       Skills                   the SkillPolicy skills this agent uses (absent = all, @() = none); MAN-REQUIRES,
                                LINT-SKILL and TOOLS-PIN-UNKNOWN are evaluated per agent
+      OptionalSkills           the SkillPolicy.OptionalSkills this agent lists (absent = none, unlike Skills)
       Summary, Changes, Commits the agent's roster-table cells (Role, Changes files, Commits) for {{# roster}}
       RoleCap                  the most bytes the role text may take (souls/<id>.md without include and comment
                                lines, values substituted); Test-AgentSources.ps1 BUDGET-ROLE
@@ -109,7 +117,7 @@ $script:ValueRegex = [regex]::new('\{\{= (?<key>[A-Za-z][A-Za-z0-9]*)\}\}')
 $script:ValueKeyRegex = [regex]::new('^[A-Za-z][A-Za-z0-9]*$')
 $script:AgentIdRegex = [regex]::new('^[a-z0-9][a-z0-9-]{1,63}$')
 $script:AgentKeys = @('Id', 'DisplayName', 'SoulCap', 'Writer', 'SubAgents', 'Effort', 'Fragments', 'Credits')
-$script:OptionalAgentKeys = @('License', 'Category', 'RequiredTags', 'RoleCap', 'Skills', 'Summary', 'Changes', 'Commits', 'AllowRestrictedMentions', 'Heartbeat')
+$script:OptionalAgentKeys = @('License', 'Category', 'RequiredTags', 'RoleCap', 'Skills', 'OptionalSkills', 'Summary', 'Changes', 'Commits', 'AllowRestrictedMentions', 'Heartbeat')
 $script:LicenseValues = @('MIT', 'Apache-2.0')
 $script:CategoryValues = @('utility', 'productivity', 'communication', 'data', 'development', 'integration', 'ai', 'automation', 'other')
 $script:EffortValues = @('high', 'default')
@@ -839,23 +847,26 @@ function Test-AgentFamilyData {
                 $errors.Add((New-AgentComposeError $p $line "agent '$id': $cellKey must be a non-empty single-line string without '|' or '{{' (a roster-table cell)"))
             }
         }
-        if ($agent.ContainsKey('Skills')) {
-            # A subset of SkillPolicy.Skills: absent means every policy skill, @() means none.
+        foreach ($skillKey in 'Skills', 'OptionalSkills') {
+            if (-not $agent.ContainsKey($skillKey)) { continue }
+            # A subset of the SkillPolicy list of the same name. Absent means every one of Skills and none of
+            # OptionalSkills; @() means none.
+            $what = if (Test-AgentSame $skillKey 'Skills') { 'a SkillPolicy skill' } else { 'a SkillPolicy.OptionalSkills skill' }
             $policySkills = [string[]]@(if ($Family['SkillPolicy'] -is [hashtable]) {
-                    foreach ($skill in @(Get-AgentItems $Family['SkillPolicy']['Skills'])) { if ($skill -is [hashtable] -and $skill['Name'] -is [string]) { $skill['Name'] } }
+                    foreach ($skill in @(Get-AgentItems $Family['SkillPolicy'][$skillKey])) { if ($skill -is [hashtable] -and $skill['Name'] -is [string]) { $skill['Name'] } }
                 })
-            $skillList = $agent['Skills']
+            $skillList = $agent[$skillKey]
             if ($null -ne $skillList -and $skillList -isnot [array]) {
-                $errors.Add((New-AgentComposeError $p $line "agent '$id': Skills must be an array of SkillPolicy skill names (@() for none)"))
+                $errors.Add((New-AgentComposeError $p $line "agent '$id': $skillKey must be an array of SkillPolicy skill names (@() for none)"))
             }
             else {
                 $seenSkills = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
                 foreach ($skillName in @(Get-AgentItems $skillList)) {
                     if ($skillName -isnot [string] -or -not (Test-AgentInList $policySkills $skillName)) {
-                        $errors.Add((New-AgentComposeError $p $line "agent '$id': Skills entry '$skillName' is not a SkillPolicy skill ($(if ($policySkills.Length) { $policySkills -join ', ' } else { 'the family has no SkillPolicy' }))"))
+                        $errors.Add((New-AgentComposeError $p $line "agent '$id': $skillKey entry '$skillName' is not $what ($(if ($policySkills.Length) { $policySkills -join ', ' } else { 'the family has none' }))"))
                     }
                     elseif (-not $seenSkills.Add($skillName)) {
-                        $errors.Add((New-AgentComposeError $p $line "agent '$id': Skills lists $skillName twice"))
+                        $errors.Add((New-AgentComposeError $p $line "agent '$id': $skillKey lists $skillName twice"))
                     }
                 }
             }
@@ -1001,14 +1012,14 @@ function Test-AgentFamilyOptionalKeys {
         $line = & $at 'SkillPolicy'
         $policy = $Family['SkillPolicy']
         if ($policy -isnot [hashtable]) {
-            $errors.Add((New-AgentComposeError $p $line 'SkillPolicy must be @{ Skills = @(@{ Name; MinVersion }); ExtraRequiredTools = @(...) }'))
+            $errors.Add((New-AgentComposeError $p $line 'SkillPolicy must be @{ Skills = @(@{ Name; MinVersion }); OptionalSkills = @(@{ Name; MinVersion; Tools }); ExtraRequiredTools = @(...) }'))
         }
         else {
             $policyKeys = [string[]]@($policy.Keys)
             [Array]::Sort($policyKeys, [StringComparer]::Ordinal)
             foreach ($key in $policyKeys) {
-                if (-not (Test-AgentInList @('Skills', 'ExtraRequiredTools') $key)) {
-                    $errors.Add((New-AgentComposeError $p $line "SkillPolicy has unknown key $key (keys: Skills, ExtraRequiredTools)"))
+                if (-not (Test-AgentInList @('Skills', 'OptionalSkills', 'ExtraRequiredTools') $key)) {
+                    $errors.Add((New-AgentComposeError $p $line "SkillPolicy has unknown key $key (keys: Skills, OptionalSkills, ExtraRequiredTools)"))
                 }
             }
             $skills = @(Get-AgentItems $policy['Skills'])
@@ -1045,6 +1056,38 @@ function Test-AgentFamilyOptionalKeys {
                 }
                 if ($skill.ContainsKey('MinVersion') -and ($skill['MinVersion'] -isnot [string] -or -not $script:SemVerCoreRegex.IsMatch($skill['MinVersion']))) {
                     $errors.Add((New-AgentComposeError $p $line "SkillPolicy.Skills '$name': MinVersion '$($skill['MinVersion'])' must be x.y.z"))
+                }
+            }
+            if ($policy.ContainsKey('OptionalSkills')) {
+                $optionalSkills = @(Get-AgentItems $policy['OptionalSkills'])
+                if ($optionalSkills.Count -eq 0 -or $optionalSkills.Count -gt 16) {
+                    $errors.Add((New-AgentComposeError $p $line 'SkillPolicy.OptionalSkills must list 1-16 skills (omit the key for none)'))
+                }
+                $seenOptional = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                foreach ($skill in $optionalSkills) {
+                    $name = if ($skill -is [hashtable]) { $skill['Name'] } else { $null }
+                    $good = $skill -is [hashtable] -and $name -is [string] -and $script:SkillNameRegex.IsMatch($name) -and
+                        $skill['MinVersion'] -is [string] -and $script:SemVerCoreRegex.IsMatch($skill['MinVersion']) -and
+                        $skill['Tools'] -is [array] -and $skill['Tools'].Count -gt 0 -and $skill.Count -eq 3
+                    if (-not $good) {
+                        $errors.Add((New-AgentComposeError $p $line "SkillPolicy.OptionalSkills entry '$name' must be @{ Name = '<skill>'; MinVersion = 'x.y.z'; Tools = @('<tool>', ...) } with at least one tool and no other key"))
+                        continue
+                    }
+                    if (-not $seenOptional.Add($name)) {
+                        $errors.Add((New-AgentComposeError $p $line "SkillPolicy.OptionalSkills lists $name twice"))
+                    }
+                    if ($seenSkills.Contains($name)) {
+                        $errors.Add((New-AgentComposeError $p $line "SkillPolicy lists $name in both Skills and OptionalSkills; a skill is required or optional, not both"))
+                    }
+                    $seenOptionalTools = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                    foreach ($tool in $skill['Tools']) {
+                        if ($tool -isnot [string] -or -not $script:ToolNameRegex.IsMatch($tool)) {
+                            $errors.Add((New-AgentComposeError $p $line "SkillPolicy.OptionalSkills '$name': Tools entry '$tool' is not a tool name"))
+                        }
+                        elseif (-not $seenOptionalTools.Add($tool)) {
+                            $errors.Add((New-AgentComposeError $p $line "SkillPolicy.OptionalSkills '$name': Tools lists $tool twice"))
+                        }
+                    }
                 }
             }
             $seenTools = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -2439,7 +2482,8 @@ function Test-AgentSkillUse {
         Included). TopicIndexes maps a SkillPolicy skill name to its Read-AgentTopicIndex result. FullRoster says
         Results covers the whole roster (LINT-SKILL-UNUSED and the LINT-TOPIC presence rules need it).
           LINT-SKILL-FRAGMENT  an agent includes a skill's Fragment exactly when it uses that skill (its Skills key)
-          LINT-SKILL-UNUSED    a SkillPolicy skill that no roster agent uses
+          LINT-SKILL-UNUSED    a SkillPolicy skill that no roster agent uses, or an optional one that none lists; an
+                               agent that lists an optional skill but names none of its Tools in its composed SOUL
           LINT-TOPIC           a pointer ("topic `<id>`", ", section `<id>`") names an id missing from the skill's
                                TopicIndex, or a section missing from topics.lock.json beside it; an agent that does
                                not use the skill carries a pointer. With Release also: an agent that uses the
@@ -2477,6 +2521,26 @@ function Test-AgentSkillUse {
     $roster = @(Get-AgentItems $Family['Agents'] | Where-Object { $_ -is [hashtable] })
     foreach ($agent in $roster) { $id = Get-AgentIdOf $agent; if ($id) { $agentsById[$id] = $agent } }
 
+    # ---- LINT-SKILL-UNUSED, the optional skills: an agent without the OptionalSkills key lists none ----
+    foreach ($skill in @(if ($policy -is [hashtable]) { Get-AgentItems $policy['OptionalSkills'] })) {
+        if ($skill -isnot [hashtable] -or $skill['Name'] -isnot [string]) { continue }
+        $name = [string]$skill['Name']
+        $tools = [string[]]@(Get-AgentItems $skill['Tools'] | Where-Object { $_ -is [string] -and $_ })
+        foreach ($result in $Results) {
+            $id = [string]$result['Id']
+            $agent = $agentsById[$id]
+            if ($null -eq $agent -or $tools.Count -eq 0) { continue }
+            if (-not (Test-AgentInList ([string[]]@(Get-AgentItems $agent['OptionalSkills'])) $name)) { continue }
+            # A whole dotted name: extra.read is not named by extra.read_all, extra.read.more or my.extra.read.
+            $pattern = '(?<![\w./\\@:-])(?:' + (@($tools | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')(?![\w/\\(@-]|\.[A-Za-z0-9_])'
+            if (-not [regex]::IsMatch([string]$result['Text'], $pattern, [System.Text.RegularExpressions.RegexOptions]::CultureInvariant)) {
+                & $add 'LINT-SKILL-UNUSED' $FamilyPath (& $lineOf -AgentId $id) "agent '$id' lists optional skill '$name' but its SOUL names none of its tools ($($tools -join ', ')); name one in souls/$id.md or drop the skill from the agent's OptionalSkills"
+            }
+        }
+        if ($FullRoster -and @($roster | Where-Object { Test-AgentInList ([string[]]@(Get-AgentItems $_['OptionalSkills'])) $name }).Count -eq 0) {
+            & $add 'LINT-SKILL-UNUSED' $FamilyPath (& $lineOf -Key 'SkillPolicy') "SkillPolicy optional skill '$name' is listed by no agent (roster key OptionalSkills); drop it from SkillPolicy.OptionalSkills"
+        }
+    }
     foreach ($skill in $skills) {
         $name = [string]$skill['Name']
         # ---- LINT-SKILL-UNUSED ----
@@ -2567,7 +2631,7 @@ function Invoke-AgentSkillUseFixtures {
     .SYNOPSIS
         Runs tests/agents/fixtures/skills/cases.psd1 through Test-AgentSkillUse and returns @{ Count; Failures }.
     .DESCRIPTION
-        A case holds SkillPolicy, Topics (@(@{ id; usedBy; sections })), Release, Agents (each @{ Id; Skills;
+        A case holds SkillPolicy, Topics (@(@{ id; usedBy; sections })), Release, Agents (each @{ Id; Skills; OptionalSkills;
         Template = @(lines) }; a missing Skills key means every policy skill, $null or @() none) and Fragments
         (@{ '<NN-id>' = @(lines) }). The file's Base supplies any of them a case leaves out; a case's Fragments are
         merged over the Base ones and its Templates replace single agent templates. Expect 'fail' passes when a
@@ -2602,7 +2666,7 @@ function Invoke-AgentSkillUseFixtures {
             foreach ($agent in @(Get-AgentItems (& $pick 'Agents'))) {
                 $id = [string]$agent['Id']
                 $entry = @{ Id = $id }
-                if ($agent.ContainsKey('Skills')) { $entry['Skills'] = [string[]]@(Get-AgentItems $agent['Skills']) }
+                foreach ($k in 'Skills', 'OptionalSkills') { if ($agent.ContainsKey($k)) { $entry[$k] = [string[]]@(Get-AgentItems $agent[$k]) } }
                 $family['Agents'] += , $entry
                 $templatePath = "souls/$id.md"
                 $template = $agent['Template']

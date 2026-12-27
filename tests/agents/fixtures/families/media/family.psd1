@@ -16,6 +16,9 @@
     Skills = @(
       @{ Name = 'media-kit'; MinVersion = '1.0.0' }
     )
+    OptionalSkills = @(
+      @{ Name = 'sentry'; MinVersion = '1.0.0'; Tools = @('sentry.list_issues', 'sentry.get_issue') }
+    )
     ExtraRequiredTools = @('media.video')
   }
   AllowRestrictedMentions = @('message.send')
@@ -42,6 +45,7 @@
         '01-media-rules'
       )
       Credits = @('mediakit')
+      OptionalSkills = @('sentry')
     }
   )
 }

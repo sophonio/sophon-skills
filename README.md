@@ -13,30 +13,37 @@ into `.sophon-skill` artifacts, and the docs for publishing them.
 
 ## Agents
 
-The **Buildersoft development family 3.1.1**: twenty `.sophon-agent` packages that work on a
+The **Buildersoft development family 4.0.0**: twenty-one `.sophon-agent` packages that work on a
 repository the way Claude Code does. They find out what you want before they plan, plan in a
 markdown file you approve, execute it task by task with a live todo list, write the failing test
 first, verify with real commands, commit each verified task on a feature branch and offer a pull
 request or a local merge. Only Lead Developer starts sub-agents, and only with your consent.
 
-The licences are unchanged by 3.0.0: the nine original agents and the four product, release and
-agent-engineering agents added in 3.0 are licensed **MIT**; the seven frontend, design, testing,
-MCP and docs agents added in 2.1 are licensed **Apache-2.0**.
+> **4.0.0 is for Sophon 3.0 and later only, and it is not published.** Sophon 3.0 is not released
+> yet and has no date. It is a new installation that takes over no 2.x data, so 4.0.0 is a fresh
+> install. The agents pass the static checks; nothing was run live on Sophon 3.0, and no agent was
+> compared with a plain agent. The owner decided to do that when v3 is ready.
 
-The twenty-first package, [Artifact Creator](agents/artifact-creator), is a standalone **Apache-2.0**
+The nine original agents, the four product, release and agent-engineering agents added in 3.0 and
+Platform Engineer are licensed **MIT**; the seven frontend, design, testing, MCP and docs agents
+added in 2.1 are licensed **Apache-2.0**.
+
+The twenty-second package, [Artifact Creator](agents/artifact-creator), is a standalone **Apache-2.0**
 productivity agent for grounded reports, explainers, guides, diagrams and presentations across
 subjects. It does not delegate or build interactive applications. File creation depends on the
 available tools and permissions; live creation has not been verified for this package.
-All twenty-one are authored by **Buildersoft LLC**, are at version 3.1.1 and require **Sophon 2.2.0+**.
-New in 3.1.0: they remember your preferences and decisions in Sophon memory, use your document
-library, three set up Sophon workflows on request and three ship an opt-in heartbeat; see
-[docs/AGENTS.md](docs/AGENTS.md) section 1. New in 3.1.1: each agent keeps its own memory (Sophon's agent scope)
-instead of the memory all your agents share.
+All twenty-two are authored by **Buildersoft LLC**, are at version 4.0.0 and require **Sophon 3.0.0+**.
+New in 4.0.0: your permission modes and rules cover the agents and their sub-agents, reviews use
+fewer agents, Release Engineer follows an open pull request without merging it, and Platform
+Engineer is new (built, but not published until it beats a plain agent). See
+[docs/AGENTS.md](docs/AGENTS.md) section 1 and
+[the design](docs/plans/2026-12-27-agents-v4-design.md).
 
 Every development agent except Artifact Creator lists the optional
 [`craft-reference`](skills/craft-reference) skill (Apache-2.0), which returns long tables,
 checklists and templates one topic at a time. The skill holds reference data only; every agent
-works without it.
+works without it. Debugger can also use the [`sentry`](skills/sentry) skill and Security Reviewer
+[`dependency-audit`](skills/dependency-audit), when you installed them.
 
 | Agent | Role | Delegates | Read-only |
 |-------|------|-----------|-----------|
@@ -44,8 +51,8 @@ works without it.
 | [Developer](agents/developer) | One scoped change, test first, verified | no | no |
 | [Researcher](agents/researcher) | Codebase and web facts, every claim cited | no | yes |
 | [Software Architect](agents/software-architect) | Two sketches you choose from, one decisive blueprint, ADRs, design notes, plans the lead can run | no | yes (saves only its plan, ADR or design note) |
-| [Code Reviewer](agents/code-reviewer) | Defects it can show: line, failing case, fix; per task or per branch | no | yes |
-| [QA Engineer](agents/qa-engineer) | PASS / FAIL gates with fresh evidence, red/green proofs, tests | no | no |
+| [Code Reviewer](agents/code-reviewer) | Defects it can show: line, failing case, fix; per task or per branch; follows the project's `REVIEW.md` | no | yes |
+| [QA Engineer](agents/qa-engineer) | PASS / FAIL gates with fresh evidence, the running program for what a user sees, red/green proofs, tests | no | no |
 | [Debugger](agents/debugger) | Reproduce, root cause first, one hypothesis at a time, then a fix when asked | no | no |
 | [Security Reviewer](agents/security-reviewer) | Exploitable vulnerabilities a change introduces | no | yes |
 | [UI/UX Designer](agents/ui-ux-designer) | Design directions you pick from, presentation-layer build, critique, interface copy | no | no |
@@ -58,13 +65,14 @@ works without it.
 | [Technical Writer](agents/technical-writer) | Documentation drafted with you, edited or reader-tested; every command checked | no | no |
 | [Product Manager](agents/product-manager) | Whether to build something and for whom: discovery, briefs, PRDs, priorities, pre-mortems | no | yes (saves only its product documents) |
 | [Product Owner](agents/product-owner) | Requirements with permanent ids, thin stories, acceptance from evidence | no | yes (saves only its requirements and stories) |
-| [Release Engineer](agents/release-engineer) | Release checks, ship, deploy, watch, upgrade and rollback; every outward step asked first | no | no |
+| [Release Engineer](agents/release-engineer) | Release checks, ship, follow-up of an open pull request (you merge it), deploy, watch, upgrade and rollback; every outward step asked first | no | no |
+| [Platform Engineer](agents/platform-engineer) | Pipelines, container images, infrastructure code, logs, metrics and alerts; a running system changes only on your yes to that command | no | no |
 | [Agent Engineer](agents/agent-engineer) | Sophon agent and skill instructions: design, rules tested against a failing control, review, diagnosis | no | no |
 
 Each `agents/<id>/SOUL.md`, and each development agent's `README.md`, is generated from
 `build/agent-src/`; never edit them by hand. Each package's `LICENSE` matches its canonical source
 byte for byte: the root `LICENSE` for MIT, or `build/licenses/Apache-2.0.txt` for Apache-2.0.
-Compose, check and build with Sophon CLI 2.2.x on PATH:
+Compose, check and build with Sophon CLI 3.0.x on PATH:
 
 ```powershell
 pwsh -NoProfile -File build/Compose-AgentSouls.ps1                # regenerate agents/*/SOUL.md and the development READMEs
@@ -78,13 +86,13 @@ python -B build/craft-reference/generate.py --check               # the craft-re
 
 Upload artifacts are in **`dist/agents/`**, with a `SHA256SUMS` index. Nothing is uploaded by
 these commands: agents are published manually, one file at a time, in the Marketplace wizard,
-after the `craft-reference` skill they require is approved. See [docs/AGENTS.md](docs/AGENTS.md)
+after the final Sophon 3.0 is out and the `craft-reference` skill they require is approved. See [docs/AGENTS.md](docs/AGENTS.md)
 for install order, the settings a package cannot carry, the approval cards to expect and the
 maintainer runbook. The skill build/publish scripts remain skill-only.
 
 ## Video agent
 
-**[Video Producer](agents/video-producer)** 1.1.1, the only agent of the separate **video**
+**[Video Producer](agents/video-producer)** 2.0.0 (Sophon 3.0 and later), the only agent of the separate **video**
 family. It turns a brief, a script or your own footage into a finished short video: script and
 storyboard for your approval, voice-over, images, clips and music from Sophon's media tools, then
 a local edit, captions, mix, platform checks and render with the
@@ -94,7 +102,7 @@ skill first; the agent's README covers requirements, the isolation trade-off and
 
 ## Science agents
 
-The **science** family 1.1.1 has four agents for computational biomedical questions over public
+The **science** family 2.0.0 (Sophon 3.0 and later) has four agents for computational biomedical questions over public
 literature and public or synthetic data: **[Science Lead](agents/science-lead)** (frames the
 question, plans with you, assembles and verifies a traceable evidence bundle),
 **[Literature Researcher](agents/literature-researcher)**, **[Scientific Analyst](agents/scientific-analyst)**
@@ -156,11 +164,10 @@ them. See [docs/AGENTS.md](docs/AGENTS.md) section 14.
 | [`fly-io`](skills/fly-io) | integration | Manage Fly.io Machines (list, start/stop/restart/destroy) |
 | [`home-assistant`](skills/home-assistant) | integration | Read entity states and call services on Home Assistant |
 | [`sql-query`](skills/sql-query) | data | Query PostgreSQL / MySQL / SQLite with schema introspection |
-| [`postgres`](skills/postgres) | data | Named PostgreSQL connections, schema discovery, and read/write SQL tools |
-| [`mssql`](skills/mssql) | data | Named SQL Server connections, schema discovery, and read/write SQL tools |
-| [`oracle`](skills/oracle) | data | Named Oracle connections, schema discovery, and read/write SQL tools |
-| [`mysql`](skills/mysql) | data | Named MySQL/MariaDB connections, schema discovery, and read/write SQL tools |
-| [`sqlite`](skills/sqlite) | data | Managed SQLite files, schema discovery, and read/write SQL tools |
+| [`postgres`](skills/postgres) | data | PostgreSQL schema discovery, read-only queries, and write SQL with a separate account |
+| [`mssql`](skills/mssql) | data | SQL Server schema discovery, read-only queries, and write SQL with a separate account |
+| [`oracle`](skills/oracle) | data | Oracle schema discovery, read-only queries, and write SQL with a separate account |
+| [`mysql`](skills/mysql) | data | MySQL/MariaDB schema discovery, read-only queries, and write SQL with a separate account |
 | [`airtable`](skills/airtable) | data | Read/write Airtable base records |
 | [`stripe-read`](skills/stripe-read) | data | Read-only Stripe reporting (balance, charges, customers, invoices) |
 
@@ -264,7 +271,7 @@ build/catalog/        Data for the skill checks: sandbox stdlib list, marketplac
 build/ffmpeg-video/   Vendoring and generation for ffmpeg-video: Sync-FfmpegSkill.ps1, generate.py, policy.json
 build/craft-reference/ Topic sources and generator of the craft-reference skill: generate.py, Test-CraftSources.ps1
 build/agent-src/      Agent sources: families.psd1 (registry), family.psd1 (development), souls/, fragments/,
-                      families/video/, tool catalogue
+                      readmes/, families/ (video, science), tool catalogue
 tests/skills/         Offline skill tests (run_all.py), the Sophon sandbox simulator, ffmpeg-video tests
 tests/build/          Skill build-check tests (Test-SkillLint.ps1) and fixture skills
 tests/agents/         Agent package tests (Test-AgentPackages.ps1), fixtures, instruction tests (evals/)
@@ -307,8 +314,8 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full contract and PR checklist,
 
 Licensed under the MIT License. © 2026 Buildersoft LLC. Each skill also carries its own LICENSE.
 
-The agents each carry their own LICENSE too: the nine original development agents and the four
-added in 3.0 are MIT, and the seven added in 2.1 and Artifact Creator are licensed under the Apache
+The agents each carry their own LICENSE too: the nine original development agents, the four added
+in 3.0 and Platform Engineer are MIT, and the seven added in 2.1 and Artifact Creator are licensed under the Apache
 License, Version 2.0. The `craft-reference` skill is Apache-2.0, with its third-party notices beside
 it.
 

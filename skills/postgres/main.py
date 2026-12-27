@@ -1,16 +1,15 @@
 """Sophon database skill entrypoint. Generated copies set ENGINE below.
 
-The Sophon runtime injects ``params`` before evaluating this file. Credentials and
-the mounted SQLite path are supplied by the named-connection runtime, never by the
-language model's tool arguments.
+The Sophon runtime injects ``params`` before evaluating this file: the tool arguments, the
+tool name, and every stored connection field under its manifest key. Both accounts of the
+connection arrive with every call, so this file picks one: ``execute`` uses the write account
+and every other tool the read account. Neither ever stands in for the other.
 """
 
 import base64
 import datetime
 import decimal
 import json
-import os
-from pathlib import Path
 import re
 import ssl
 import time
@@ -20,6 +19,15 @@ MAX_ROWS = 1000
 MAX_BYTES = 1024 * 1024
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]*$")
 
+ACCOUNTS = {
+    "read": (params.get("readUsername"), params.get("readPassword")),
+    "write": (params.get("writeUsername"), params.get("writePassword")),
+}
+
+
+class AccountMissing(Exception):
+    """The connection holds no account for this call. The message carries no stored value."""
+
 
 def required(name):
     value = params.get(name)
@@ -28,11 +36,16 @@ def required(name):
     return value.strip()
 
 
-def required_secret(name):
-    value = params.get(name)
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"Missing required field: {name}")
-    return value
+def account():
+    """The username and password for this call's tool, or a refusal. Never the other account."""
+    role = "write" if params.get("tool") == f"{ENGINE}.execute" else "read"
+    username, password = ACCOUNTS[role]
+    if not all(isinstance(value, str) and value.strip() for value in (username, password)):
+        raise AccountMissing(
+            f"This {ENGINE} connection has no {role} account, so nothing was run. Add both the "
+            f"{role} username and the {role} password to it in Sophon's Connections settings. "
+            "The other account is never used instead.")
+    return username.strip(), password
 
 
 def identifier(name):
@@ -52,21 +65,11 @@ def positive_int(value, default, maximum):
 
 
 def connect():
-    if ENGINE == "sqlite":
-        import sqlite3
-        mode = "rw" if params.get("tool") == "sqlite.execute" else "ro"
-        path = os.environ.get("SOPHON_DATABASE_PATH", "/database/database.sqlite")
-        connection = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode={mode}", uri=True, timeout=10)
-        connection.enable_load_extension(False)
-        connection.execute("PRAGMA busy_timeout = 10000")
-        return connection
-
+    username, password = account()
     host = required("host")
     port = positive_int(params.get("port"),
                             {"postgres": 5432, "mssql": 1433, "oracle": 1521, "mysql": 3306}[ENGINE],
                             65535)
-    username = required("username")
-    password = required_secret("password")
     tls = params.get("tlsMode") != "disable"
 
     if ENGINE == "postgres":
@@ -83,10 +86,13 @@ def connect():
                                ssl=ssl.create_default_context() if tls else None,
                                ssl_disabled=not tls)
     if ENGINE == "mssql":
+        import certifi
         import pytds
+        # pytds needs a CA file: the system bundle where there is one (the sandbox image), else certifi's.
+        roots = ssl.get_default_verify_paths().cafile or certifi.where()
         return pytds.connect(server=host, port=port, database=required("database"),
                              user=username, password=password, login_timeout=10,
-                             timeout=20, cafile="/etc/ssl/cert.pem" if tls else None,
+                             timeout=20, cafile=roots if tls else None,
                              validate_host=True)
     if ENGINE == "oracle":
         import oracledb
@@ -142,16 +148,14 @@ def list_tables():
         return catalog("SELECT table_name, table_type FROM INFORMATION_SCHEMA.TABLES "
                        "WHERE table_schema = %s ORDER BY table_name", (schema,), limit)
     if ENGINE == "oracle":
-        schema = params.get("schema") or required("username").upper()
+        schema = params.get("schema") or account()[0]
         return catalog("SELECT table_name, 'TABLE' FROM all_tables WHERE owner = :1 "
                        "UNION ALL SELECT view_name, 'VIEW' FROM all_views WHERE owner = :2 "
                        "ORDER BY 1", (schema.upper(), schema.upper()), limit)
     if ENGINE == "mysql":
         return catalog("SELECT table_name, table_type FROM information_schema.tables "
                        "WHERE table_schema = DATABASE() ORDER BY table_name", limit=limit)
-    return catalog("SELECT name, type FROM sqlite_master "
-                   "WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' "
-                   "ORDER BY name", limit=limit)
+    raise ValueError("Unsupported engine")
 
 
 def describe_table():
@@ -182,7 +186,7 @@ def describe_table():
                        "AND tc.table_name=%s AND tc.constraint_type IN ('PRIMARY KEY','FOREIGN KEY')",
                        (schema, table), 500)
     elif ENGINE == "oracle":
-        schema = (params.get("schema") or required("username")).upper()
+        schema = (params.get("schema") or account()[0]).upper()
         table = table.upper()
         columns = catalog("SELECT c.column_name, c.data_type, c.nullable, c.data_default, m.comments "
                           "FROM all_tab_columns c LEFT JOIN all_col_comments m ON "
@@ -205,8 +209,7 @@ def describe_table():
                        "WHERE table_schema=DATABASE() AND table_name=%s "
                        "AND (constraint_name='PRIMARY' OR referenced_table_name IS NOT NULL)", (table,), 500)
     else:
-        columns = catalog(f'PRAGMA table_info("{table}")', limit=500)
-        keys = catalog(f'PRAGMA foreign_key_list("{table}")', limit=500)
+        raise ValueError("Unsupported engine")
     if not columns["rows"]:
         raise ValueError("Table not found or not visible to this account")
     return {"schema": params.get("schema"), "table": table,
@@ -231,9 +234,12 @@ def validate_sql(sql, read_only):
     import sqlglot
     from sqlglot import exp
     dialect = {"postgres": "postgres", "mssql": "tsql", "oracle": "oracle",
-               "mysql": "mysql", "sqlite": "sqlite"}[ENGINE]
+               "mysql": "mysql"}[ENGINE]
     try:
-        statements = [item for item in sqlglot.parse(sql, read=dialect, error_level="RAISE") if item]
+        # The enum member, not the string "RAISE": with the string sqlglot drops every parse error, and
+        # SQL Server would run the unread rest of "SELECT a FROM t WHERE a = 1 DROP TABLE t".
+        statements = [item for item in sqlglot.parse(sql, read=dialect,
+                                                     error_level=sqlglot.ErrorLevel.RAISE) if item]
     except Exception as exc:
         raise ValueError("SQL could not be parsed as a single statement") from exc
     if len(statements) != 1:
@@ -249,6 +255,7 @@ def validate_sql(sql, read_only):
 
 
 def run_sql(write=False):
+    account()  # refuse before any work when this tool's account is missing
     sql = required("sql")
     validate_sql(sql, not write)
     limit = positive_int(params.get("limit"), 100, MAX_ROWS)
@@ -292,7 +299,7 @@ def run_sql(write=False):
 
 
 def ping():
-    result = catalog("SELECT 1", limit=1)
+    result = catalog("SELECT 1 FROM DUAL" if ENGINE == "oracle" else "SELECT 1", limit=1)
     return {"ok": result["rows"] == [[1]]}
 
 
@@ -312,12 +319,16 @@ def dispatch():
         return {"error": f"Unknown tool: {tool}"}
     try:
         return handler()
+    except AccountMissing as exc:
+        return {"error": str(exc)}
     except Exception as exc:
         message = str(exc)
-        for key in ("password", "username", "host"):
-            secret = params.get(key)
-            if isinstance(secret, str) and secret:
-                message = message.replace(secret, "[redacted]")
+        stored = [*ACCOUNTS["read"], *ACCOUNTS["write"], params.get("host")]
+        # Usernames and the host are trimmed before use, so both forms count. Longest first, so a value
+        # that contains another one leaves no remainder.
+        forms = {form for v in stored if isinstance(v, str) and v.strip() for form in (v, v.strip())}
+        for value in sorted(forms, key=len, reverse=True):
+            message = message.replace(value, "[redacted]")
         return {"error": f"{type(exc).__name__}: {message}"}
 
 

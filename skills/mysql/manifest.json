@@ -1,9 +1,9 @@
 {
   "name": "mysql",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "Buildersoft LLC",
   "license": "MIT",
-  "description": "MySQL and MariaDB named database connections with schema discovery, read-only natural-language-assisted SQL queries, and separately approved write SQL.",
+  "description": "MySQL and MariaDB schema discovery, read-only SQL queries with a read account, and high-risk write SQL with a separate, optional write account.",
   "category": "data",
   "tags": [
     "mysql",
@@ -17,7 +17,7 @@
   "integration": {
     "service": "mysql",
     "displayName": "MySQL and MariaDB",
-    "description": "Connect named MySQL and MariaDB databases for schema-aware questions and SQL execution.",
+    "description": "Connect one MySQL and MariaDB database for schema-aware questions and SQL execution.",
     "icon": "database",
     "authType": "custom",
     "category": "integration",
@@ -27,7 +27,8 @@
         "key": "host",
         "label": "Host",
         "type": "text",
-        "required": true
+        "required": true,
+        "helpText": "Reachable from Sophon's sandbox container, where localhost is the container itself."
       },
       {
         "key": "port",
@@ -57,7 +58,8 @@
         "key": "readUsername",
         "label": "Read username",
         "type": "text",
-        "required": true
+        "required": true,
+        "helpText": "An account with read-only grants; every tool but execute uses it."
       },
       {
         "key": "readPassword",
@@ -69,7 +71,8 @@
         "key": "writeUsername",
         "label": "Write username",
         "type": "text",
-        "required": false
+        "required": false,
+        "helpText": "Optional. Only mysql.execute uses it; without it that tool refuses to run."
       },
       {
         "key": "writePassword",
@@ -83,42 +86,31 @@
   "tools": [
     {
       "name": "mysql.ping",
-      "description": "Test the selected database connection with SELECT 1.",
+      "description": "Test the database connection with a trivial SELECT and the read account.",
       "riskLevel": "none",
       "databaseAccess": "read",
       "parameters": {
         "type": "object",
-        "properties": {
-          "connectionId": {
-            "type": "string",
-            "description": "ID from db.list_connections; selects a named database connection"
-          }
-        },
-        "required": [
-          "connectionId"
-        ]
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
       }
     },
     {
       "name": "mysql.list_tables",
-      "description": "List visible tables and views in the selected database or schema.",
+      "description": "List visible tables and views in the connected database or schema.",
       "riskLevel": "none",
       "databaseAccess": "read",
       "parameters": {
         "type": "object",
         "properties": {
-          "connectionId": {
-            "type": "string",
-            "description": "ID from db.list_connections; selects a named database connection"
-          },
           "limit": {
             "type": "integer",
-            "description": "Maximum rows: default 100, maximum 1000"
+            "description": "Maximum entries: default 100, maximum 500"
           }
         },
-        "required": [
-          "connectionId"
-        ]
+        "required": [],
+        "additionalProperties": false
       }
     },
     {
@@ -129,33 +121,25 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "connectionId": {
-            "type": "string",
-            "description": "ID from db.list_connections; selects a named database connection"
-          },
           "table": {
             "type": "string",
             "description": "Unquoted table name"
           }
         },
         "required": [
-          "connectionId",
           "table"
-        ]
+        ],
+        "additionalProperties": false
       }
     },
     {
       "name": "mysql.query",
-      "description": "Run one SELECT query with the read-only identity. Inspect metadata first; do not guess column names.",
+      "description": "Run one SELECT query with the read account. Inspect metadata first; do not guess column names.",
       "riskLevel": "low",
       "databaseAccess": "read",
       "parameters": {
         "type": "object",
         "properties": {
-          "connectionId": {
-            "type": "string",
-            "description": "ID from db.list_connections; selects a named database connection"
-          },
           "sql": {
             "type": "string",
             "description": "One SELECT statement in this engine's SQL dialect"
@@ -166,23 +150,19 @@
           }
         },
         "required": [
-          "connectionId",
           "sql"
-        ]
+        ],
+        "additionalProperties": false
       }
     },
     {
       "name": "mysql.execute",
-      "description": "Run one SQL statement with the separately configured write identity; may change or delete data or schema. Requires explicit user intent and approval.",
+      "description": "Run one SQL statement with the separate write account; may change or delete data or schema. Requires explicit user intent and approval. Refuses when the connection has no write account.",
       "riskLevel": "high",
       "databaseAccess": "write",
       "parameters": {
         "type": "object",
         "properties": {
-          "connectionId": {
-            "type": "string",
-            "description": "ID from db.list_connections; selects a named database connection"
-          },
           "sql": {
             "type": "string",
             "description": "One SQL statement to execute"
@@ -193,9 +173,9 @@
           }
         },
         "required": [
-          "connectionId",
           "sql"
-        ]
+        ],
+        "additionalProperties": false
       }
     }
   ],
@@ -216,7 +196,7 @@
   ],
   "sandbox": {
     "network": true,
-    "timeoutSeconds": 30,
+    "timeoutSeconds": 60,
     "maxMemoryMb": 256
   },
   "platforms": []

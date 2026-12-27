@@ -1,7 +1,10 @@
 # Sophon built-in tool catalogue for the agent tool-name lint (build/AgentLint.psm1).
 #
-# Pinned to sophon commit a431e1a64 (v2.2.2). Hand-maintained: when the Sophon runtime adds, renames or
-# removes a tool, update this file in the same change that relies on it.
+# Pinned to sophon commit de94cd19e (branch feat/v3-sa09-lean-sub-agent-prompt, the tip of the unmerged sub-agents v2
+# stack over v3.0/release, 2026-12-26). There is no 3.0 tag yet: re-pin to the tag, and compare again, before any 4.0.0
+# package is published. Hand-maintained: when the Sophon runtime adds, renames or removes a tool, update this file in
+# the same change that relies on it. Against 2.2.2 (a431e1a64): memory.entity, memory.relate and agent.children are new,
+# the four RemovedInV3 names are gone. agent.children is the only name that is not on v3.0/release itself.
 #
 # How Allowed was derived (all paths under sophon/src):
 #   - every `public string Name => "<name>";` in a class implementing ITool (Sophon.Skills/Tools/*.cs,
@@ -10,17 +13,17 @@
 #     ScheduleTools.cs;
 #   - the tools whose Name is a constant: tools.search and tools.load (Skills/ToolSelection/ToolProfile.cs),
 #     todo.write (Orchestration/Planning/TodoList.cs), plan.propose (Orchestration/Planning/PlanModeNote.cs).
-#   MCP-bridged, sandboxed and CLI MCP-serve tools are dynamic and are not listed. Total: 141.
+#   MCP-bridged, sandboxed and CLI MCP-serve tools are dynamic and are not listed. Total: 140.
 #
 # SkillTools (the tools declared in skills/*/manifest.json) are NOT stored here: Get-AgentCatalog reads them
 # from the skills tree at load time, so the list can never drift from the skills it describes.
 @{
-    SophonCommit  = 'a431e1a64'
-    SophonVersion = '2.2.2'
+    SophonCommit  = 'de94cd19e'
+    SophonVersion = '3.0.0'
 
-    # Every real model-facing tool name (141), ordinal order.
+    # Every real model-facing tool name (140), ordinal order.
     Allowed = @(
-        'agent.create', 'agent.delegate', 'agent.delete', 'agent.get', 'agent.list', 'agent.templates', 'agent.update',
+        'agent.children', 'agent.create', 'agent.delegate', 'agent.delete', 'agent.get', 'agent.list', 'agent.templates', 'agent.update',
         'archive',
         'browser.act', 'browser.screenshot',
         'calculator.evaluate', 'calendar', 'canvas.render', 'channel.list', 'clipboard',
@@ -37,8 +40,8 @@
         'fs.move', 'fs.multi_edit', 'fs.read', 'fs.search', 'fs.write',
         'http.request', 'image.generate', 'info.request', 'insights.query',
         'markdown', 'marketplace.install', 'marketplace.search', 'media.image', 'media.video',
-        'memory.diagram', 'memory.entity.list', 'memory.forget', 'memory.graph', 'memory.link', 'memory.list',
-        'memory.search', 'memory.traverse', 'memory.write',
+        'memory.diagram', 'memory.entity', 'memory.forget', 'memory.list', 'memory.relate', 'memory.search',
+        'memory.write',
         'message.send', 'music.generate', 'network', 'node.list', 'node.present_canvas',
         'office.excel', 'office.powerpoint', 'office.word',
         'os.execute', 'os.execute_sandboxed', 'os.info',
@@ -54,11 +57,10 @@
         'workflow.pause', 'workflow.resume', 'workflow.trigger'
     )
 
-    # Real 2.2 tools that Sophon v3 drops: agent text never names them and TOOLS.md never pins them, negated or
-    # not (LINT-V3, TOOLS-PIN-V3, MAN-REQUIRES). Source: sophon docs/MEMORY-CONTRACT.md section 7 on the v3 memory
-    # branch (13183e700): under v3 the only memory tools are memory.search, memory.write, memory.relate,
-    # memory.list, memory.forget, memory.entity and memory.diagram, with no alias for a v2 name. At v3-main
-    # 38c3f7d the four are still registered (the 141 names above are unchanged there).
+    # The 2.2 memory tools that Sophon v3 dropped, with no alias: agent text never names them and TOOLS.md never pins
+    # them, negated or not (LINT-V3, TOOLS-PIN-V3, MAN-REQUIRES). Source: sophon docs/MEMORY-CONTRACT.md on v3.0/release;
+    # the v3 memory tools are memory.search, memory.write, memory.relate, memory.list, memory.forget, memory.entity and
+    # memory.diagram.
     RemovedInV3 = @('memory.entity.list', 'memory.graph', 'memory.link', 'memory.traverse')
 
     # Real tools that agent text may name ONLY in a negated statement (the line or the line before holds a
@@ -243,10 +245,12 @@
     EditTools = @('fs.edit', 'fs.multi_edit', 'fs.apply_patch')
 
     # Core tool sets per profile (sophon/src/Sophon.Core/Skills/ToolSelection/ToolProfile.cs:61-161), used to
-    # find core-duplicate pins. subagent = chat minus message.send, info.request and plan.recover; graphnode =
-    # chat minus message.send and plan.recover; coding.subagent = coding minus info.request, plan.propose and
-    # plan.recover; coding.graphnode = coding minus plan.propose and plan.recover. tools.search and tools.load
-    # are appended to every profile (IncludeMetaTools).
+    # find core-duplicate pins. subagent = chat minus message.send, info.request, plan.recover, agent.delegate and
+    # sessions.yield; graphnode = chat minus message.send and plan.recover; coding.subagent = coding minus info.request,
+    # plan.propose, plan.recover, agent.delegate and sessions.yield; coding.graphnode = coding minus plan.propose and
+    # plan.recover. tools.search and tools.load are appended to every profile (IncludeMetaTools). A sub-agent started
+    # with a tools list has none of these cores: only its list plus datetime.now, memory.search and, in a workspace,
+    # todo.write (SubAgentToolScope.cs), and no pin reaches it.
     MetaTools = @('tools.search', 'tools.load')
     ProfileCore = @{
         'chat'             = @('datetime.now', 'memory.search', 'memory.write', 'message.send', 'fs.read', 'fs.write',
@@ -256,8 +260,7 @@
         'heartbeat'        = @('datetime.now', 'memory.search', 'message.send', 'schedule.list')
         'cron'             = @('datetime.now', 'memory.search', 'message.send', 'schedule.list')
         'subagent'         = @('datetime.now', 'memory.search', 'memory.write', 'fs.read', 'fs.write', 'fs.list',
-                               'code.execute', 'document.search', 'web.search', 'calculator.evaluate',
-                               'sessions.yield', 'agent.delegate')
+                               'code.execute', 'document.search', 'web.search', 'calculator.evaluate')
         'graphnode'        = @('datetime.now', 'memory.search', 'memory.write', 'fs.read', 'fs.write', 'fs.list',
                                'code.execute', 'document.search', 'web.search', 'calculator.evaluate',
                                'sessions.yield', 'info.request', 'agent.delegate')
@@ -265,9 +268,9 @@
                                'fs.multi_edit', 'fs.read', 'fs.search', 'fs.write', 'info.request', 'memory.search',
                                'memory.write', 'os.execute', 'plan.propose', 'plan.recover', 'sessions.yield',
                                'todo.write', 'web.search')
-        'coding.subagent'  = @('agent.delegate', 'code.git', 'datetime.now', 'fs.edit', 'fs.find', 'fs.list',
-                               'fs.multi_edit', 'fs.read', 'fs.search', 'fs.write', 'memory.search', 'memory.write',
-                               'os.execute', 'sessions.yield', 'todo.write', 'web.search')
+        'coding.subagent'  = @('code.git', 'datetime.now', 'fs.edit', 'fs.find', 'fs.list', 'fs.multi_edit',
+                               'fs.read', 'fs.search', 'fs.write', 'memory.search', 'memory.write', 'os.execute',
+                               'todo.write', 'web.search')
         'coding.graphnode' = @('agent.delegate', 'code.git', 'datetime.now', 'fs.edit', 'fs.find', 'fs.list',
                                'fs.multi_edit', 'fs.read', 'fs.search', 'fs.write', 'info.request', 'memory.search',
                                'memory.write', 'os.execute', 'sessions.yield', 'todo.write', 'web.search')

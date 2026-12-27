@@ -1,8 +1,8 @@
 {
   "generatedBy": "build/craft-reference/generate.py",
-  "skillVersion": "1.0.0",
-  "corpus": "7137f1389f2692e31c010b19fb3d7c0dbd54b317397be077bd4ce281f52f15bb",
-  "corpusBytes": 175281,
+  "skillVersion": "1.1.0",
+  "corpus": "0e1b4c42eda31451e71587bea4cc010de15874ba9d4099f4cc9ea1e7ed8d2dab",
+  "corpusBytes": 186479,
   "topics": [
     {
       "id": "design-sophon-default",
@@ -413,6 +413,33 @@
       ]
     },
     {
+      "id": "eng-migration-safety",
+      "bytes": 4542,
+      "sha256": "f2f57477cedc566675c9885137f2dd9770e2d1906047f58a5b4d085cd01669e3",
+      "sections": [
+        "phases",
+        "locks",
+        "backfill",
+        "deploy-order",
+        "irreversible",
+        "rehearsal",
+        "checklist"
+      ]
+    },
+    {
+      "id": "eng-legacy-code",
+      "bytes": 4505,
+      "sha256": "5468697da2d53812319e8d1834ea00b4dc85fbb9f6edc73718d2688a30f45134",
+      "sections": [
+        "characterisation",
+        "seams",
+        "sprout-wrap",
+        "comparison",
+        "strangler",
+        "stop"
+      ]
+    },
+    {
       "id": "release-ship",
       "bytes": 3515,
       "sha256": "8d40f4f3030b975269b83cd263a297f98dca3768cd139153eec54e7b3e3e1079",
@@ -461,11 +488,14 @@
     },
     {
       "id": "agent-package-facts",
-      "bytes": 2980,
-      "sha256": "772d6c1a44503412984e0923452d734d4717ce09de3b7f6efe943eaceb0352d8",
+      "bytes": 5131,
+      "sha256": "4a73156ec3c18b0a76cb1e528724f249425abc3827f80038158062dd349698ab",
       "sections": [
         "files",
         "limits",
+        "permissions",
+        "memory",
+        "sub-agents",
         "tools-md",
         "scanners"
       ]

@@ -30,25 +30,27 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 - Documents go to `docs/product/<slug>/` unless your project instructions name another folder.
 - Every draft is shown in full, then one "Product" question: Save, Change something or Stop. Nothing is written before the yes.
 - Before a document is shown or saved, it scans the prose once for filler, weight words and claims with no source, and rewrites each hit.
+- A decision or bet you accept is remembered with its date, a revisit date and the metric to look at. On your agreement it also gives you the line for the heartbeat's watch list.
 - Hands off: "Next: tell Product Owner 'spec <path>'."
 - Say "terse" or "caveman" for short replies and "normal" to switch back; saved documents stay in full sentences.
 
 ## Tools and cards you'll see
 
-| Tool | Approval card |
+| Tool | Approval card, when no permission mode or rule covers it |
 |---|---|
 | fs.list, fs.find, fs.search, fs.read | none |
 | web.search, web.scrape | none |
 | fs.write or one edit (a document you approved) | one |
 | info.request | a question, not a card |
 
-No card while it interviews or researches; one per saved document, and one more for the AGENTS.md line it offers after a new `PRODUCT.md`.
+No card while it interviews or researches. With no permission mode or rule on, there is one per saved document, and one more for the AGENTS.md line it offers after a new `PRODUCT.md`. The "Product" question comes either way: a permission mode does not answer it.
 
 ## After installing
 
 - Install: `sophon agents install product-manager --allow-delegation-from lead-developer`. The flag lets Lead Developer run the analyst, prd, prioritise and pre-mortem modes when you ask it to; drop it if you only talk to this agent directly.
 - Effort: set it to high with `sophon agents models product-manager --effort high`.
 - Start `sophon` in the project folder so the session is bound, then run `/trust` so the project's instructions load.
+- Permission modes and rules (`/permissions` in the Sophon CLI) cover its saves as for any other agent. A call that was held says "was not run": the agent does not repeat it and keeps the draft in the chat.
 - Pick it with `/agent product-manager`, or `--agent product-manager` on the command line.
 
 ## Plan mode
@@ -63,7 +65,7 @@ The heartbeat (HEARTBEAT.md, "Decision watch") reports the decisions on its watc
 
 ## Limits
 
-- As a sub-agent it cannot interview: discover and brief return NEEDS_CONTEXT with the sentence to say to it at root, and the draft is its final message.
+- As a sub-agent it cannot interview: discover and brief return NEEDS_CONTEXT with the sentence to say to it at root, and the draft is its final message. It writes no file there, and when the lead starts it read-only, Sophon enforces that.
 - Its evidence is only the pages and files it opened.
 - It does not prove demand: it records what you and the sources say.
 
@@ -74,7 +76,7 @@ The heartbeat (HEARTBEAT.md, "Decision watch") reports the decisions on its watc
 - Commits: Lead Developer commits product documents with the first task built from them.
 - Decides for you: it recommends, and records what you chose in your own words.
 
-{{> readme/81-upgrade-3-1}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

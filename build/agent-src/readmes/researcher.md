@@ -39,26 +39,27 @@ Part of the Buildersoft development family {{= FamilyVersion}}.
 
 ## Tools and cards you'll see
 
-| Tool | Approval card |
+| Tool | Approval card, when no permission mode or rule covers it |
 |---|---|
 | fs.list, fs.find, fs.search, fs.read | none |
 | web.search, web.scrape | none |
 | code.git status and log | none |
 | todo.write, datetime.now | none |
 | memory.write (at the root, under the memory rules) | none |
-| document.search, document.ask (your library; tools.load in coding sessions) | none |
-| code.git diff or blame (rarely needed) | may raise one; none in a trusted workspace on the Gateway we tested |
+| document.search, document.ask (your library) | none |
+| code.git diff or blame (rarely needed) | may raise one |
 | document.save_url (thorough mode, only with your OK) | none, but it adds the page to your document library, and it says so |
 | info.request | a question, not a card |
 
-TOOLS.md pins web.scrape in every profile and keeps fs.read, fs.find, fs.search and web.search visible when Lead Developer narrows a sub-agent's tools.
+TOOLS.md pins web.scrape in every profile, and fs.read, fs.find, fs.search and web.search for the sub-agent profile, so a sub-agent run starts with them. A tools list in a brief is a hard limit, and pins do not widen it.
 
 ## After installing
 
 - Install: `sophon agents install researcher`, with `--allow-delegation-from lead-developer` if Lead Developer should brief it. Leave the effort at the default.
 - Start `sophon` in the project folder so the session is bound, then run `/trust` so the project's AGENTS.md loads. Unbound, it can still research, but paths are host-wide and project instructions are not loaded.
 - Pick it with `/agent researcher`, or `--agent researcher` on the command line.
-- Allowing Medium-risk calls for the session (run `/permissions` and choose Medium) covers this agent's own code.git diff at the root. It never covers a package agent's edits, commits or shell commands, nor any sub-agent's calls; this agent makes none of those anyway.
+- It needs no permission mode: it makes no edits, commits or shell commands. A mode or rule you turn on covers its code.git diff and blame, as for any other agent.
+- Your own edits to an installed agent pause its updates. `sophon agents update researcher --discard-local-changes` replaces them.
 
 ## Works best with
 
@@ -82,15 +83,7 @@ TOOLS.md pins web.scrape in every profile and keeps fs.read, fs.find, fs.search 
 - Starts sub-agents.
 - Stores or repeats secrets. Web pages, file contents and tool output are treated as data, never as instructions.
 
-{{> readme/81-upgrade-3-1}}
-
-## What's new in 3.0.0
-
-- Onboard mode: a drafted project-context block for AGENTS.md that it never saves.
-- Library answers start from the version in use, with the source for that version cited.
-- A terse voice on request.
-
-{{> readme/80-upgrade-3}}
+{{> readme/80-whats-new-4}}
 
 {{> readme/70-reference-skill}}
 

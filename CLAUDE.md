@@ -71,19 +71,19 @@ wrapping folder); excludes `__pycache__/`, `dist/`, `.DS_Store`, `Thumbs.db`, `*
 
 ## Agent packages (`agents/`)
 
-Twenty-six `.sophon-agent` packages in three families, listed in the registry
-`build/agent-src/families.psd1`: **development** 3.1.1 (twenty development agents plus the Artifact
+Twenty-seven `.sophon-agent` packages in three families, listed in the registry
+`build/agent-src/families.psd1`: **development** 4.0.0 (twenty-one development agents plus the Artifact
 Creator productivity agent, `build/agent-src/family.psd1`, 40 shared fragments beside it),
-**video** 1.1.1 (`video-producer`, `build/agent-src/families/video/family.psd1`, its own `souls/` and
-`fragments/soul/`) and **science** 1.1.1 (`science-lead`, `literature-researcher`,
+**video** 2.0.0 (`video-producer`, `build/agent-src/families/video/family.psd1`, its own `souls/` and
+`fragments/soul/`) and **science** 2.0.0 (`science-lead`, `literature-researcher`,
 `scientific-analyst`, `scientific-reviewer`, `build/agent-src/families/science/family.psd1`; not
-published until a live evaluation passes). Families share no templates or fragments; an id belongs to one family;
-`agents/` holds exactly the union of the rosters. The tools take `-Family <id>` to work on one
-family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
-`docs/plans/2026-12-06-agent-scoped-memory-design.md` (development 3.1.1, video and science 1.1.1),
-`docs/plans/2026-11-30-agents-platform-features-design.md` (development 3.1),
-`docs/plans/2026-11-23-agents-v3-design.md` (development 3.0), `docs/plans/2026-11-15-agents-v2-design.md`,
-`docs/plans/2026-11-15-ffmpeg-video-design.md`, `docs/plans/2026-11-26-sophon-science-design.md`.
+published until a live evaluation passes). **All need Sophon 3.0** (not released yet; a new installation
+that takes over no 2.x data); nothing has run live on it. Families share no templates or fragments; an id
+belongs to one family; `agents/` holds exactly the union of the rosters. The tools take `-Family <id>` to
+work on one family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs in `docs/plans/`:
+`2026-12-27-agents-v4-design.md` (current), `2026-12-06-agent-scoped-memory-design.md` (3.1.1),
+`2026-11-30-agents-platform-features-design.md` (3.1), `2026-11-23-agents-v3-design.md` (3.0),
+`2026-11-15-agents-v2-design.md`, `2026-11-15-ffmpeg-video-design.md`, `2026-11-26-sophon-science-design.md`.
 
 - **SkillPolicy is the only way an agent uses skill tools.** A family's `SkillPolicy` names skills
   (`requires.skills` must equal the agent's share of it: the roster key `Skills`, absent meaning all
@@ -93,6 +93,9 @@ family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
   appear only in that skill's `Fragment` (`18-reference-topics`, at most 450 B), and topic ids named
   in SOUL text must exist in `build/craft-reference/topics.index.json` (`LINT-TOPIC`). The skill is
   reference data, never process: every gate stays inline and every agent works without it.
+  `SkillPolicy.OptionalSkills` (`Name`, `MinVersion`, `Tools`) and the roster key `OptionalSkills` (absent = none)
+  name skills an agent uses when installed: only those agents name the tools, nobody pins or requires them,
+  risk None or Low only (`sentry` for debugger, `dependency-audit` for security-reviewer).
   `AllowRestrictedMentions` lets a family name a restricted tool (video: `message.send`), never pin it;
   on a roster entry it opens names to that agent alone (the `workflow.*` tools but delete for
   lead-developer, release-engineer and agent-engineer).
@@ -112,8 +115,8 @@ family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
   UTF-8 without BOM, LF, no tabs, no trailing whitespace,
   one final newline.
 - **Licenses.** An agent entry in `family.psd1` may set `License = 'Apache-2.0'`; without it the
-  agent takes the family license (MIT). The nine original development agents and the four added in
-  3.0 are MIT; the seven added in 2.1 are Apache-2.0 because they adapt anthropics/skills text
+  agent takes the family license (MIT). The nine original development agents, the four added in
+  3.0 and platform-engineer are MIT; the seven added in 2.1 are Apache-2.0 because they adapt anthropics/skills text
   (Credits key `anthropicSkills`), and so is Artifact Creator. Licences never change in a release.
   Credits are one key per upstream in the family `Credits` table; each README prints the string of
   every key its agent lists (section I), and the fixed `CreditsSentence` only when it lists a key
@@ -134,20 +137,20 @@ family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
     per family, N once; `-Release` makes headroom under 5%, a missing RoleCap, a remaining anchor
     `Pending` and DOC-COUNT errors instead of warnings)
   - Validate: `pwsh -NoProfile -File build/Build-AgentPackages.ps1 -ValidateOnly` (Sophon CLI
-    2.2.x; any CLI warning fails)
+    3.0.x; any CLI warning fails)
   - Build: `pwsh -NoProfile -File build/Build-AgentPackages.ps1` → `dist/agents/<id>-<version>.sophon-agent` + `SHA256SUMS`
   - Tests: `pwsh -NoProfile -File tests/agents/Test-AgentPackages.ps1` (sections A-N; `-SourceOnly`
-    runs A-I, L, M and N without the CLI)
+    runs A-I, L, M and N without the CLI; `-Parallel` runs the sections side by side, same checks, much faster)
   - Scenario lint, before a PR that touches agent text: `pwsh -NoProfile -File
     tests/agents/evals/Invoke-AgentEvals.ps1 -ValidateOnly` (`-Release` fails on a `Pending` row)
     It rejects the word "sophon" in eval fixture files (escape schema names in fixture JSON as
     `\u0073ophon…`) and accepts only catalogue tool names in `Pass`/`Fail` events (no skill tools).
   - Lost lines: `pwsh -NoProfile -File tests/agents/Compare-AgentSouls.ps1 -Base agents-v2.1.0`
-    (the 2.1.0 baseline, commit `3f052f3`, where the tag is missing); for 3.1.0 use `-Base aa12823`, for 3.1.1 `-Base 69d410e`
+    (the 2.1.0 baseline, commit `3f052f3`, where the tag is missing); for 4.0.0 use `-Base 2fcd113` (3.1.1)
 - **Budgets.** `SoulCap` per tier (lead 65,536 = the platform max; design writers 53,248; writers 46,080;
   readers 30,720; researcher and artifact-creator 22,528) with 5% headroom required at release, and a
   `RoleCap` per agent for its role text (`BUDGET-ROLE`). The SOULs have almost no spare bytes
-  (lead-developer sits about 300 B above the 5% floor and its cap cannot rise): growth in a shared
+  (lead-developer sits under 100 B above the 5% floor and its cap cannot rise): growth in a shared
   fragment that reaches it is offset in the same change. Nothing a README promises is removed to save bytes.
 - **Method.** A discipline rule is registered in the family key `Method.Rules` (a whole fragment, or
   an `Anchor` line in a fragment or one agent's role text) and carries exactly one excuse table:
@@ -156,17 +159,20 @@ family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
   rule needs a pressure scenario in `tests/agents/evals/pressure.psd1` whose control arm
   (`-Omit <rule>`) fails. Only lead-developer carries controller text (`METHOD-CONTROLLER`).
 - **Memory.** Fragment `19-memory` (rule `memory-capture`; every development agent but Artifact Creator):
-  recall first, then one `memory.write` per fact as it happens, repository, components and libraries as
-  `[[wikilinks]]` (the graph), `supersedes` from `memory.list`; never secrets or file contents. **Since 3.1.1
-  every agent memory is agent-scoped**: every `memory.write` and `memory.list` in agent text passes
-  `scope:"agent"` (an omitted scope is Sophon's shared user scope; anchor Gone `scope:"user"`), and an agent
-  supersedes or forgets only ids from `memory.list {scope:"agent"}`. The lead quotes recalled memory that
-  applies in a brief's CONSTRAINTS. Platform gaps (shared recall, consolidation into shared memory) are the
-  Sophon follow-ups in `docs/plans/2026-12-06-agent-scoped-memory-design.md`. Delegated
-  children write none and return `Remember:` lines in the STATUS block, which the lead stores only when
-  verified; a plan step writes its own. Video and science store preferences and one end-of-task fact
-  (agent scope too), never media, evidence or data. A heartbeat runs as `heartbeat:<agentId>` and reads no chat memory, so
-  its watch list lives in HEARTBEAT.md.
+  recall first, then one `memory.write` per fact as it happens, `about` = the one repository, component or
+  library it concerns (no `[[wikilinks]]`: v3 ignores them), `supersedes "f:<handle>"` from `memory.list`; never
+  secrets or file contents. **Every agent memory is agent-scoped**: every `memory.write` and `memory.list` in
+  agent text passes `scope:"agent"` (an omitted scope is Sophon's shared user scope; anchor Gone `scope:"user"`),
+  and an agent supersedes or forgets only what `memory.list {scope:"agent"}` shows. After outside text (web,
+  documents, skill results) a fact is stored "unverified" and replaces nothing, so the user's words are written
+  first. The lead quotes recalled memory that applies in a brief's CONSTRAINTS. Delegated children write none and
+  return `Remember:` lines in the STATUS block, which the lead stores only when verified; a plan step writes its
+  own. Video and science store preferences and one end-of-task fact (agent scope too), never media, evidence or
+  data. A heartbeat's only input is the watch list in HEARTBEAT.md, never chat memory.
+- **Sub-agents and permissions on v3.** A read-only child gets `readOnly:true` and no tools list; an exact list
+  only for a command or the browser. The lead reads a cut report to its end with `agent.children` before a gate. Caps:
+  16 agents in 9 calls, 36 in 18; a missing vote is unverified, never refuted. Permission modes and rules cover
+  Marketplace agents: never write that they do not.
 - **Tool names must be real.** Write them dotted and exact (`fs.read`, `code.git`, `agent.delegate`);
   the lint checks every name against `build/agent-src/catalog/sophon-tools.psd1`. Denied names
   (`web.fetch`, git push or PR tools) and restricted ones (`sessions.yield`, `code.test`, workflow
@@ -191,10 +197,12 @@ family (default: all). Full guide: [`docs/AGENTS.md`](docs/AGENTS.md); designs:
 - **Attribution strings live only in a family file** (`Values.CommitTrailer`, `Values.PrFooter`,
   `Values.PlanDir`). Templates and fragments write `{{= CommitTrailer}}`, `{{= PrFooter}}` and
   `{{= PlanDir}}`, never the literal text. The video family commits nothing and has none.
-- **Versions.** One major in lockstep per family (`FamilyMajor`: development 3, video 1, science 1); minor and
+- **Versions.** One major in lockstep per family (`FamilyMajor`: development 4, video 2, science 2); minor and
   patch per agent. Any content change bumps every affected agent (strictly greater SemVer); a
   shared-fragment change bumps every agent that includes it.
-- **Publishing is manual:** each `.sophon-agent` is uploaded on its own through the Marketplace
+- **Publishing is manual, and nothing goes out before the final Sophon 3.0**: first re-pin the catalogue to its
+  tag and re-check the quoted runtime strings; then craft-reference 1.1.0, the companions, lead-developer last;
+  platform-engineer only after it beats a plain agent. Each `.sophon-agent` is uploaded on its own through the Marketplace
   wizard. `build/Publish-MarketplacePackages.ps1` stays skills-only; never point it at agents.
 
 ## Conventions

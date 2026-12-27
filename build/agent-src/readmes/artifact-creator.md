@@ -32,26 +32,19 @@ TOOLS.md pins canvas.render, document.read, document.retrieve, document.search, 
 
 ## After installing
 
-Install with `sophon agents install artifact-creator` and pick it with `/agent artifact-creator`. It uses no optional skill.
+Install with `sophon agents install artifact-creator` and pick it with `/agent artifact-creator`. It uses no optional skill. Your own edits to an installed agent pause its updates; `sophon agents update artifact-creator --discard-local-changes` replaces them.
 
-## What's new in 3.1.1
+A permission mode or rule you turn on with `/permissions` in the CLI covers this agent's ordinary work, as for any other agent. With none on, creating or changing a file shows a card. A call Sophon holds back is not run; the agent goes on without it and says so.
 
-- Its memory is its own: a preference it stores goes to its agent memory, so your other agents do not recall it. Entries from 3.1.0 stay shared, and it is told to leave them alone: delete them in Dashboard → Memory. Not full isolation yet: every agent still reads shared memory, and Sophon's nightly memory consolidation still copies facts from conversations into it.
+## Memory
 
-## What's new in 3.1.0
+It remembers a format, tone or audience preference you state (`memory.write`, agent scope) and never the contents of your documents. The entry is private to this agent, so your other agents do not recall it. A preference written after the agent read a document or another outside text is stored as unverified. Dashboard → Memory lists every entry; delete one there or ask the agent to forget one it wrote (`memory.forget`, which may show a card). This is not full isolation: every agent reads shared memory, and Sophon also learns from your chats into it. That is a Sophon setting, not this agent's.
 
-- It remembers a format, tone or audience preference you state (`memory.write`, agent scope since 3.1.1) and never the contents of your documents. Dashboard → Memory lists every entry; delete one there or ask the agent to forget one it wrote (`memory.forget`, which shows a card).
-- 3.1.0 keeps the 3.0.0 pins and required tools, so it installs over 3.0.0 without a review hold.
+## What's new in 4.0.0
 
-## What's new in 3.0.0
-
-- One question at a time, starting with what the reader should do; an outline before anything longer than a page; "just make it" skips the questions.
-- A terse voice for chat replies on request, and a prose check before delivery.
-
-## Upgrading from 2.x
-
-- 3.0.0 is a major version, so Sophon never applies it unattended: run `sophon agents update artifact-creator`. Each new session reads about {{= SoulTokensDelta}} more tokens of instructions than in 2.x.
-- Your own edits to an installed agent pause its updates. Add `--discard-local-changes` to replace them.
+- **For Sophon 3.0 and later only.** Sophon 3.0 is a new installation that takes over no 2.x data, so this is a fresh install, not an update.
+- **New since 3.0.0:** it remembers the preferences you state (see Memory). The rest of its work has not changed.
+- **Not yet evaluated live on Sophon 3.0.** The package has passed the static checks only.
 
 ## Credits and license
 
